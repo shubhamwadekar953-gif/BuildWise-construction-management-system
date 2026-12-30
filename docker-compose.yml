@@ -1,5 +1,10 @@
-# Single-server installation. Copy .env.example to .env and fill it in first.
+# Single-server installation. Copy .env.example to .env (or .env.staging.example to
+# .env.staging) and fill it in first; see docs/DEPLOYMENT.md.
 # Put a TLS-terminating proxy in front of port ${WEB_PORT}; login cookies are HTTPS-only by default.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: '5' }
+
 services:
   mongo:
     image: mongo:8.0
@@ -7,6 +12,9 @@ services:
     # Transactions need a replica set, even with one member. The database has no published port.
     command: ['--replSet', 'rs0', '--bind_ip_all']
     volumes: ['mongo-data:/data/db']
+    # Only the API can reach the database; it has no route to or from outside.
+    networks: [data]
+    logging: *logging
     healthcheck:
       test: ['CMD', 'mongosh', '--quiet', '--eval', "try { quit(rs.status().myState === 1 ? 0 : 1) } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"]
       interval: 5s
@@ -15,11 +23,16 @@ services:
 
   api:
     build: ./server
+    image: ${COMPOSE_PROJECT_NAME:-buildwise}-api:${RELEASE:-latest}
     restart: unless-stopped
+    networks: [front, data]
+    logging: *logging
     depends_on:
       mongo: { condition: service_healthy }
     environment:
-      MONGODB_URI: mongodb://mongo:27017/buildwise?replicaSet=rs0
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/${MONGO_DB:-buildwise}?replicaSet=rs0}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RELEASE: ${RELEASE:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
       APP_URL: ${APP_URL:?Set APP_URL in .env}
       CORS_ORIGINS: ${APP_URL}
@@ -41,9 +54,17 @@ services:
 
   web:
     build: .
+    image: ${COMPOSE_PROJECT_NAME:-buildwise}-web:${RELEASE:-latest}
     restart: unless-stopped
+    networks: [front]
+    logging: *logging
     depends_on: [api]
     ports: ['${WEB_PORT:-8080}:80']
+
+networks:
+  front:
+  data:
+    internal: true
 
 volumes:
   mongo-data:

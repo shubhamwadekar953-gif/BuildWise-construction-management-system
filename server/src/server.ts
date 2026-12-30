@@ -1,12 +1,13 @@
 import { createServer } from 'http';
 import { corsOrigins, createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/database';
-import { env } from './config/env';
+import { env, isProd } from './config/env';
 import { logger } from './config/logger';
 import { startJobs } from './jobs/reminders';
 import { attachSockets } from './sockets';
 
 async function main(): Promise<void> {
+  if (isProd && !env.COOKIE_SECURE) logger.warn('COOKIE_SECURE is false: login cookies are also sent over plain HTTP');
   await connectDatabase(env.MONGODB_URI);
   const server = createServer(createApp());
   const io = attachSockets(server, corsOrigins);

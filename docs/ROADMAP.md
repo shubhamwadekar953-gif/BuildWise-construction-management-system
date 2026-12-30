@@ -9,7 +9,7 @@
 | 3. Supply and finance | Materials, stock, orders, equipment, budgets, invoices, payments, tenders | Built |
 | 4. Compliance and service | Documents, drawings, quality, safety, complaints, support | Built |
 | 5. Collaboration and analysis | Dashboards, reports, insights, approvals, notifications, chat, calendar | Built |
-| 6. Deployment | Container files, CI, installation script | Written, never run. Try it on a staging server first |
+| 6. Deployment | Container files, CI, installation, health checks, backups | Prepared. The containers have not run yet: install [staging](DEPLOYMENT.md) next |
 | 7. Pilot | One real project, real volumes, load test, backup and restore drill | Next |
 | 8. Extensions | See below | Later |
 

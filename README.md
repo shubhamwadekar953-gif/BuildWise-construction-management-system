@@ -56,23 +56,6 @@ The API suite includes a contract test. It fails when a screen refers to a field
 
 The API reads its settings from environment variables or `server/.env`; see [server/.env.example](server/.env.example). E-mail and S3 storage are optional. Without SMTP, notifications still appear in the application, but "Forgot password" cannot deliver its link.
 
-## Deploy with Docker
+## Deploy
 
-```bash
-cp .env.example .env         # set JWT_ACCESS_SECRET and APP_URL
-docker compose up -d --build
-```
-
-Create the first company and its super admin. This works once, on an empty database:
-
-```bash
-export SETUP_COMPANY="Your company" SETUP_NAME="Your name" SETUP_EMAIL="you@company.com"
-read -rs SETUP_PASSWORD && export SETUP_PASSWORD
-docker compose exec -e SETUP_COMPANY -e SETUP_NAME -e SETUP_EMAIL -e SETUP_PASSWORD api npm run bootstrap
-```
-
-Before going live:
-
-- Put an HTTPS proxy in front of `WEB_PORT`. Login cookies are only sent over HTTPS unless `COOKIE_SECURE=false`.
-- Back up the `mongo-data` and `uploads` volumes. Nothing here does that for you.
-- Run one API container. Several need the Socket.IO Redis adapter, a shared rate-limit store and `ENABLE_JOBS=false` on all but one.
+The [deployment guide](docs/DEPLOYMENT.md) covers staging and production with Docker Compose: settings, first administrator, health checks, logs, backups and rollback.

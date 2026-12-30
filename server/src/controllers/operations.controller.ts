@@ -1,12 +1,13 @@
+import type { RequestHandler } from 'express';
 import { isSuperset } from '../constants/permissions';
 import { resourceByKey, resources } from '../resources/registry';
-import { Attendance, Company, Employee, Labour, Notification, Role, ScheduleActivity, Site } from '../models';
+import { Attendance, Employee, Labour, Notification, Role, ScheduleActivity, Site } from '../models';
 import { assertCan, assertProjectAccess, can, subjectOf } from '../services/access.service';
 import * as analytics from '../services/analytics.service';
 import { clock, markMuster } from '../services/attendance.service';
 import { audit } from '../services/audit.service';
 import * as chat from '../services/communication.service';
-import { inTransaction } from '../config/database';
+import { databaseReady, inTransaction } from '../config/database';
 import { parseFormat, sendReport } from '../services/export.service';
 import * as files from '../services/file.service';
 import { receiveOrder } from '../services/inventory.service';
@@ -181,5 +182,8 @@ export const operations = {
   sendMessage: asyncHandler(async (req, res) => res.status(201).json(await chat.sendMessage(req.actor, req.params['id']!, req.body.body))),
   readChannel: asyncHandler(async (req, res) => { await chat.markRead(req.actor, req.params['id']!); res.status(204).end(); }),
 
-  health: asyncHandler(async (_req, res) => { const ok = Company.db.readyState === 1; res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'unavailable' }); }),
+  /** The process answers. Failing means "restart me", so the database is not consulted. */
+  live: ((_req, res) => { res.json({ status: 'ok' }); }) as RequestHandler,
+  /** Requests can be served. Failing means "send no traffic". */
+  ready: asyncHandler(async (_req, res) => { const ok = await databaseReady(); res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'unavailable', database: ok ? 'ok' : 'unavailable' }); }),
 };

@@ -34,7 +34,8 @@ function resourceRouter(def: ResourceDefinition): Router {
 
 export function apiRouter(): Router {
   const r = Router();
-  r.get('/health', op.health);
+  r.get('/health/live', op.live);
+  r.get(['/health', '/health/ready'], op.ready);
 
   const auth = Router();
   auth.post('/login', authLimiter, validate(s.login), authController.login);

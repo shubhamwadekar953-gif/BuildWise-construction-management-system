@@ -17,6 +17,21 @@ export async function connectDatabase(uri: string): Promise<void> {
   }
 }
 
+/** Asks the server itself: the driver's connection state can lag behind an outage. */
+export async function databaseReady(timeoutMs = 2000): Promise<boolean> {
+  if (mongoose.connection.readyState !== 1) return false;
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), timeoutMs); });
+  try {
+    await Promise.race([mongoose.connection.db!.admin().ping(), expired]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export const disconnectDatabase = () => mongoose.disconnect();
 
 type Callback = () => void | Promise<void>;

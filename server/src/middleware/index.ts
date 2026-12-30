@@ -57,7 +57,7 @@ export function toAppError(err: any): AppError {
 
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const e = toAppError(err);
-  if (e.status >= 500) logger.error({ err, path: req.path, method: req.method }, 'request failed');
+  if (e.status >= 500) logger.error({ err, requestId: req.id, path: req.path, method: req.method }, 'request failed');
   if (res.headersSent) { res.destroy(); return; }
   res.status(e.status).json({ code: e.code, message: e.message, ...(e.errors ? { errors: e.errors } : {}) });
 };

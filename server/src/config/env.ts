@@ -31,7 +31,9 @@ const schema = z.object({
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().default('BuildWise <no-reply@buildwise.local>'),
   BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
-  LOG_LEVEL: z.string().default('info'),
+  LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  /** Version or commit shown in every log line. */
+  RELEASE: z.string().optional(),
   ENABLE_JOBS: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
 });
 
@@ -48,6 +50,7 @@ export const isProd = env.NODE_ENV === 'production';
 if (isProd && env.JWT_ACCESS_SECRET === DEV_SECRET) {
   throw new Error('JWT_ACCESS_SECRET must be set in production');
 }
+if (isProd && !raw['MONGODB_URI']) throw new Error('MONGODB_URI must be set in production');
 if (env.BCRYPT_COST < 10 && env.NODE_ENV !== 'test') throw new Error('BCRYPT_COST must be at least 10');
 if (env.STORAGE_DRIVER === 's3' && !env.S3_BUCKET) {
   throw new Error('S3_BUCKET is required when STORAGE_DRIVER=s3');
