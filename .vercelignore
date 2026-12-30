@@ -1,0 +1,7 @@
+# Vercel only builds the web application. The API runs elsewhere, see docs/DEPLOY-VERCEL.md.
+/server
+/docs
+/deploy
+/dist
+/docker-compose.yml
+/Dockerfile

@@ -7,7 +7,7 @@ export const NAV: NavGroup[] = [
     { label: 'Calendar', icon: 'calendar_month', link: '/calendar', permission: 'calendar:read' }, { label: 'Messages', icon: 'forum', link: '/communication', permission: 'communication:read' },
   ] },
   { label: 'Projects', items: [
-    { label: 'Projects', icon: 'apartment', link: '/projects', permission: 'projects:read' }, { label: 'Sites', icon: 'location_on', link: '/sites', permission: 'sites:read' }, { label: 'Planning', icon: 'view_timeline', link: '/schedule', permission: 'schedule:read' },
+    { label: 'Projects', icon: 'apartment', link: '/projects', permission: 'projects:read' }, { label: 'Photo gallery', icon: 'photo_library', link: '/gallery', permission: 'projects:read' }, { label: 'Sites', icon: 'location_on', link: '/sites', permission: 'sites:read' }, { label: 'Planning', icon: 'view_timeline', link: '/schedule', permission: 'schedule:read' },
     { label: 'Tasks', icon: 'task_alt', link: '/tasks', permission: 'tasks:read' }, { label: 'Daily reports', icon: 'summarize', link: '/daily-reports', permission: 'daily-reports:read' }, { label: 'Work orders', icon: 'assignment', link: '/work-orders', permission: 'work-orders:read' },
   ] },
   { label: 'People', items: [

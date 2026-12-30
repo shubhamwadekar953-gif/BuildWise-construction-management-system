@@ -11,8 +11,13 @@ const schema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32).default(DEV_SECRET),
   ACCESS_TOKEN_TTL_MIN: z.coerce.number().default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().default(7),
-  CORS_ORIGINS: z.string().default('http://localhost:4200'),
+  /** Web addresses that may call the API directly, separated by commas. Defaults to APP_URL. */
+  CORS_ORIGINS: z.string().optional(),
   APP_URL: z.string().default('http://localhost:4200'),
+  /** Public address of this API, when the web host cannot forward WebSockets (Vercel). Browsers then connect here for live updates. */
+  SOCKET_URL: z.string().url().optional(),
+  /** Interactive API description at /api/docs. Off in production unless asked for. */
+  API_DOCS: z.enum(['true', 'false']).optional(),
   COOKIE_SECURE: bool,
   TRUST_PROXY: z.coerce.number().default(0),
   RATE_LIMIT_PER_MIN: z.coerce.number().default(600),
@@ -39,6 +44,8 @@ const schema = z.object({
 
 // Treat blank values in .env as "not set" so optional settings can be left empty.
 const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
+// Render announces the public address of a service itself.
+raw['SOCKET_URL'] ??= raw['RENDER_EXTERNAL_URL'];
 const parsed = schema.safeParse(raw);
 if (!parsed.success) {
   const lines = parsed.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`).join('\n');
@@ -46,6 +53,7 @@ if (!parsed.success) {
 }
 export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
+export const apiDocs = env.API_DOCS ? env.API_DOCS === 'true' : !isProd;
 
 if (isProd && env.JWT_ACCESS_SECRET === DEV_SECRET) {
   throw new Error('JWT_ACCESS_SECRET must be set in production');

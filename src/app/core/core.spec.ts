@@ -58,6 +58,23 @@ describe('session handling', () => {
     expect(go).toHaveBeenCalled(); expect(auth.user).toBeNull();
   });
 
+  it('keeps people signed in when the server cannot be reached during renewal', async () => {
+    signIn();
+    const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const toast = spyOn(TestBed.inject(ToastService), 'error');
+    const failed = new Promise<ApiError>((done) => { client.get('/api/v1/tasks').subscribe({ error: done }); });
+    http.expectOne('/api/v1/tasks').flush({}, { status: 401, statusText: '' });
+    http.expectOne('/api/v1/auth/refresh').flush({}, { status: 503, statusText: '' });
+    expect((await failed).status).toBe(503);
+    expect(go).not.toHaveBeenCalled(); expect(auth.user).not.toBeNull(); expect(toast).toHaveBeenCalled();
+    // The next request renews the session as usual.
+    client.get('/api/v1/tasks').subscribe();
+    http.expectOne('/api/v1/tasks').flush({}, { status: 401, statusText: '' });
+    http.expectOne('/api/v1/auth/refresh').flush({ accessToken: 'second' });
+    http.expectOne('/api/v1/tasks').flush([]);
+    expect(auth.token).toBe('second');
+  });
+
   it('leaves validation problems to the form and announces other failures', async () => {
     const toast = spyOn(TestBed.inject(ToastService), 'error');
     const fail = (status: number, body: object) => new Promise<ApiError>((done) => { client.get('/api/v1/x').subscribe({ error: done }); http.expectOne('/api/v1/x').flush(body, { status, statusText: '' }); });

@@ -1,18 +1,21 @@
 import { createServer } from 'http';
 import { corsOrigins, createApp } from './app';
 import { connectDatabase, disconnectDatabase } from './config/database';
-import { env, isProd } from './config/env';
+import { apiDocs, env, isProd } from './config/env';
 import { logger } from './config/logger';
 import { startJobs } from './jobs/reminders';
+import { storage } from './services/storage.service';
 import { attachSockets } from './sockets';
 
 async function main(): Promise<void> {
   if (isProd && !env.COOKIE_SECURE) logger.warn('COOKIE_SECURE is false: login cookies are also sent over plain HTTP');
+  if (isProd && env.APP_URL.includes('localhost')) logger.warn('APP_URL still points to localhost: links in e-mails and QR labels will not work');
+  await storage.check?.();
   await connectDatabase(env.MONGODB_URI);
   const server = createServer(createApp());
   const io = attachSockets(server, corsOrigins);
   const jobs = env.ENABLE_JOBS ? startJobs() : null;
-  server.listen(env.PORT, () => logger.info(`BuildWise API ready on http://localhost:${env.PORT}/api/v1 (docs at /api/docs)`));
+  server.listen(env.PORT, () => logger.info(`BuildWise API ready on http://localhost:${env.PORT}/api/v1${apiDocs ? ' (docs at /api/docs)' : ''}`));
 
   let stopping = false;
   const stop = async (signal: string) => {

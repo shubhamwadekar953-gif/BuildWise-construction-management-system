@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PHOTO_STAGES } from '../constants/enums';
 
 const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
 const date = z.coerce.date();
@@ -25,6 +26,7 @@ export const schemas = {
   }),
   clock: z.object({ site: id, latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180), direction: z.enum(['in', 'out']), date }),
   version: z.object({ file: id, label: z.string().trim().min(1).max(10), note: z.string().trim().max(500).optional() }),
+  photo: z.object({ stage: z.enum(PHOTO_STAGES as [string, ...string[]]).optional(), caption: z.string().trim().max(200).optional(), takenOn: date.optional(), shared: z.preprocess((v) => (v === 'true' ? true : v === 'false' ? false : v), z.boolean()).optional(), cover: z.literal(true).optional() }),
   comment: z.object({ body: z.string().trim().min(1).max(4000) }),
   channel: z.object({ name: z.string().trim().min(1).max(80), kind: z.enum(['group', 'direct']).default('group'), project: id.optional(), members: z.array(id).min(1).max(200) }),
   estimate: z.object({ type: z.enum(['residential', 'commercial', 'industrial', 'infrastructure', 'renovation']), builtUpArea: z.number().positive().max(1e7), contingencyPercent: z.number().min(0).max(50).default(10) }),

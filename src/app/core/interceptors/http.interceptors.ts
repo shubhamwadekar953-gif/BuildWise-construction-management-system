@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { from, Observable, throwError } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiError } from '../models';
-import { AuthService } from '../services/auth.service';
+import { AuthService, sessionRefused } from '../services/auth.service';
 import { LoadingService, ToastService } from '../services/ui.services';
 
 const isSessionCall = (url: string) => /\/auth\/(login|refresh|logout|forgot-password|reset-password)$/.test(url);
@@ -34,7 +34,11 @@ export class AuthInterceptor implements HttpInterceptor {
     return next.handle(this.withToken(req)).pipe(catchError((err: HttpErrorResponse) => {
       if (err.status !== 401 || isSessionCall(req.url)) return throwError(() => err);
       return this.auth.refresh().pipe(
-        catchError(() => { void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } }); return throwError(() => err); }),
+        catchError((e: ApiError) => {
+          if (!sessionRefused(e)) return throwError(() => e); // the page stays, with everything typed into it
+          void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: this.router.url } });
+          return throwError(() => err);
+        }),
         switchMap(() => next.handle(this.withToken(req))),
       );
     }));

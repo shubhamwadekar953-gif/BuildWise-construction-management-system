@@ -1,0 +1,45 @@
+# API host for a Vercel installation: one always-on container. See docs/DEPLOY-VERCEL.md.
+# Values marked "sync: false" are asked for in the Render dashboard and never stored in Git.
+services:
+  - type: web
+    name: buildwise-api
+    runtime: docker
+    rootDir: server
+    region: singapore
+    # No "plan": Render's smallest paid size. The free size sleeps and loses uploaded files.
+    numInstances: 1
+    healthCheckPath: /api/v1/health/ready
+    autoDeployTrigger: checksPass
+    disk:
+      name: uploads
+      mountPath: /app/uploads
+      sizeGB: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      # Check after the first sign-in: the audit log must show your own address (docs/DEPLOY-VERCEL.md).
+      - key: TRUST_PROXY
+        value: 2
+      - key: STORAGE_DRIVER
+        value: local
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      # Optional: leave empty until you have a mail provider.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        value: BuildWise <no-reply@example.com>

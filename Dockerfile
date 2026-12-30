@@ -1,9 +1,9 @@
 # Web application: Angular build served by nginx, which also proxies the API.
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY angular.json tsconfig*.json proxy.conf.json .browserslistrc ./
+COPY angular.json ngsw-config.json tsconfig*.json proxy.conf.json .browserslistrc ./
 COPY src ./src
 RUN npx ng build
 

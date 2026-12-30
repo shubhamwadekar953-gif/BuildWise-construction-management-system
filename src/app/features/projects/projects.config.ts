@@ -1,8 +1,9 @@
-import { addressFields, codeColumn, PRIORITIES, ResourceConfig, statusColumn, today } from '../../shared/resource-config';
+import { addressFields, PRIORITIES, ResourceConfig, statusColumn, today } from '../../shared/resource-config';
 
 export const PROJECTS: ResourceConfig = {
   key: 'projects', title: 'Projects', singular: 'Project', icon: 'apartment', titleKey: 'name', searchHint: 'Name, code or city', dateFilter: 'Start', amountLabel: 'Contract value',
   emptyHint: 'Create a project to start planning sites, budgets and tasks.',
+  cards: { layout: 'project', facts: [] },
   columns: [{ key: 'name', label: 'Project', sub: 'code', sortable: true }, { key: 'client', label: 'Client', type: 'ref' }, { key: 'manager', label: 'Manager', type: 'ref' }, statusColumn, { key: 'progress', label: 'Progress', type: 'progress', sortable: true }, { key: 'endDate', label: 'Finish', type: 'date', sortable: true }, { key: 'contractValue', label: 'Contract value', type: 'money', sortable: true }],
   filters: [{ key: 'type', label: 'Type', options: ['residential', 'commercial', 'industrial', 'infrastructure', 'renovation'] }, { key: 'client', label: 'Client', ref: 'clients' }],
   sections: [
@@ -10,14 +11,5 @@ export const PROJECTS: ResourceConfig = {
     { title: 'Schedule and value', fields: [{ key: 'startDate', label: 'Start date', type: 'date', required: true, default: today }, { key: 'endDate', label: 'Planned finish', type: 'date', required: true }, { key: 'progress', label: 'Progress %', type: 'percent', hint: 'Updated automatically by approved daily reports' }, { key: 'contractValue', label: 'Contract value', type: 'money' }, { key: 'estimatedCost', label: 'Estimated cost', type: 'money', permission: 'budgets:read' }, { key: 'builtUpArea', label: 'Built-up area (sq m)', type: 'number', hint: 'Used for cost estimates of similar projects' }] },
     { title: 'Location', fields: [...addressFields, { key: 'latitude', label: 'Latitude', type: 'number', min: -90, max: 90 }, { key: 'longitude', label: 'Longitude', type: 'number', min: -180, max: 180 }] },
     { title: 'Milestones', fields: [{ key: 'milestones', label: 'Milestones', type: 'lines', columns: [{ key: 'title', label: 'Milestone', required: true }, { key: 'dueDate', label: 'Due', type: 'date', required: true }, { key: 'status', label: 'Status', type: 'select', options: ['pending', 'in_progress', 'completed'], default: 'pending', required: true }] }] },
-  ],
-  related: [
-    { title: 'Tasks', resource: 'tasks', param: 'project', columns: [{ key: 'title', label: 'Task', sub: 'code' }, { key: 'assignee', label: 'Assignee', type: 'ref' }, statusColumn, { key: 'dueDate', label: 'Due', type: 'date' }] },
-    { title: 'Sites', resource: 'sites', param: 'project', columns: [{ key: 'name', label: 'Site', sub: 'code' }, { key: 'city', label: 'City' }, statusColumn, { key: 'permitExpiry', label: 'Permit expires', type: 'date' }] },
-    { title: 'Daily reports', resource: 'daily-reports', param: 'project', columns: [{ key: 'date', label: 'Date', type: 'date' }, { key: 'site', label: 'Site', type: 'ref' }, { key: 'progress', label: 'Progress', type: 'progress' }, statusColumn] },
-    { title: 'Work orders', resource: 'work-orders', param: 'project', columns: [{ key: 'title', label: 'Work order', sub: 'code' }, { key: 'contractor', label: 'Contractor', type: 'ref' }, statusColumn, { key: 'total', label: 'Value', type: 'money' }] },
-    { title: 'Purchase orders', resource: 'purchases', param: 'project', columns: [{ key: 'code', label: 'Order' }, { key: 'supplier', label: 'Supplier', type: 'ref' }, statusColumn, { key: 'total', label: 'Total', type: 'money' }] },
-    { title: 'Invoices', resource: 'invoices', param: 'project', columns: [codeColumn, { key: 'type', label: 'Type', type: 'enum' }, statusColumn, { key: 'dueDate', label: 'Due', type: 'date' }, { key: 'balance', label: 'Balance', type: 'money' }] },
-    { title: 'Documents', resource: 'documents', param: 'project', columns: [{ key: 'title', label: 'Document', sub: 'code' }, { key: 'category', label: 'Category', type: 'enum' }, { key: 'createdAt', label: 'Added', type: 'date' }] },
   ],
 };

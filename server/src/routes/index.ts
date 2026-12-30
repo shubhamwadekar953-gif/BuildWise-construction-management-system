@@ -2,6 +2,7 @@ import { Router } from 'express';
 import type { ResourceDefinition } from '../interfaces/resource';
 import { auditController, companyController, roleController } from '../controllers/admin.controller';
 import { authController } from '../controllers/auth.controller';
+import { photoController as photos } from '../controllers/photo.controller';
 import { operations as op } from '../controllers/operations.controller';
 import { resourceController } from '../controllers/resource.controller';
 import { authenticate, authLimiter, requirePermission as need, upload, validate } from '../middleware';
@@ -60,6 +61,7 @@ export function apiRouter(): Router {
 
   r.post('/files', upload, op.upload);
   r.get('/files/:id', op.download);
+  r.get('/files/:id/preview', op.preview);
   r.delete('/files/:id', op.removeFile);
 
   r.get('/company', need('settings:read'), companyController.mine);
@@ -83,6 +85,11 @@ export function apiRouter(): Router {
   r.get('/attendance/clock', op.clockState);
   r.post('/attendance/clock', validate(s.clock), op.clock);
   r.get('/schedule/gantt', need('schedule:read'), op.gantt);
+  r.get('/photos', need('projects:read'), photos.list);
+  r.get('/photos/:id/:size(image|thumb)', need('projects:read'), photos.open);
+  r.patch('/photos/:id', need('projects:read'), validate(s.photo), photos.update);
+  r.delete('/photos/:id', need('projects:read'), photos.remove);
+  r.post('/projects/:id/photos', need('projects:read'), upload, validate(s.photo), photos.add);
   r.get('/projects/:id/financials', need('budgets:read'), op.financials);
 
   r.get('/reports', need('reports:read'), op.reportCatalogue);

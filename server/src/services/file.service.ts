@@ -5,7 +5,7 @@ import { inTransaction } from '../config/database';
 import { FileAsset } from '../models';
 import { resourceByKey } from '../resources/registry';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/errors';
-import { idOf } from '../utils/helpers';
+import { DAY, idOf } from '../utils/helpers';
 import { assertCan, subjectOf } from './access.service';
 import { audit } from './audit.service';
 import { labelOf, load } from './resource.service';
@@ -28,6 +28,7 @@ const TYPES: Record<string, { mime: string; test: (b: Buffer) => boolean }> = {
   txt: { mime: 'text/plain', test: (b) => !b.subarray(0, 4096).includes(0) },
   csv: { mime: 'text/csv', test: (b) => !b.subarray(0, 4096).includes(0) },
 };
+export const imageType = (b: Buffer): boolean => ['png', 'jpg', 'webp'].some((t) => TYPES[t]!.test(b));
 /** Record types whose files and comments a client login may use. */
 export const CLIENT_CONVERSATIONS = ['complaints', 'support'];
 
@@ -42,6 +43,15 @@ export async function saveUpload(actor: Actor, file: Express.Multer.File | undef
   const doc = await FileAsset.create({ company: actor.companyId, name, mime: type.mime, size: file.size, sha256: createHash('sha256').update(file.buffer).digest('hex'), storageKey, uploadedBy: actor.userId } as any);
   const { storageKey: _hidden, ...out } = (doc as any).toObject();
   return out;
+}
+
+/** Files chosen in a form that was never saved. Called daily; nobody can open them any more. */
+export async function removeAbandonedUploads(now = new Date()): Promise<number> {
+  const filter = { recordId: null, resource: null, createdAt: { $lt: new Date(now.getTime() - 2 * DAY) } } as any;
+  let removed = 0;
+  // Deleting with the same condition keeps a file that is being attached at this moment.
+  for (let file: any; (file = await FileAsset.findOneAndDelete(filter).select('+storageKey').lean()); removed++) await storage.remove(file.storageKey);
+  return removed;
 }
 
 /** Links an upload to a record. Only the uploader can attach a file, and only once. */

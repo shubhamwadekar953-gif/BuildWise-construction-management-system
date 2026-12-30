@@ -25,12 +25,12 @@ export class SocketService implements OnDestroy {
   private connect(): void {
     if (this.socket) return;
     this.zone.runOutsideAngular(() => {
-      const s = io(environment.socketUrl || window.location.origin, { transports: ['websocket', 'polling'], auth: (cb) => cb({ token: this.auth.token, companyId: this.auth.companyOverride ?? undefined }) });
+      const s = io(this.auth.user?.socketUrl || environment.socketUrl || window.location.origin, { transports: ['websocket', 'polling'], auth: (cb) => cb({ token: this.auth.token, companyId: this.auth.companyOverride ?? undefined }) });
       const relay = <T>(event: string, subject: Subject<T>) => s.on(event, (payload: T) => this.zone.run(() => subject.next(payload)));
       relay('resource:changed', this.changes$); relay('notification', this.notifications$); relay('message', this.messages$); relay('channel:created', this.channels$);
       s.on('connect_error', (e) => {
         // The access token expired while the connection was down: renew it once, then reconnect.
-        if (e.message === 'unauthorized') this.auth.refresh().subscribe({ next: () => setTimeout(() => s.connect(), 1000), error: () => undefined });
+        if (e.message === 'unauthorized') this.auth.refresh().subscribe({ next: () => setTimeout(() => s.connect(), 1000), error: () => setTimeout(() => { if (this.socket === s) s.connect(); }, 15_000) });
       });
       this.socket = s;
     });

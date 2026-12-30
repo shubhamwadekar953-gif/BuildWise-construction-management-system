@@ -33,6 +33,24 @@ export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSi
 
 export const notFoundHandler: RequestHandler = (_req, _res, next) => next(new AppError(404, 'Endpoint not found', 'NOT_FOUND'));
 
+/** Mongoose's own messages name code paths and echo the value; people get a plain sentence. */
+function fieldMessage(e: any): string {
+  const label = humanize(String(e.path).split('.').pop()!);
+  const limit = e.properties?.[e.kind];
+  const text = String(e.message);
+  if (e.name === 'CastError') return `${label} is not valid`;
+  if (e.kind === 'enum' && /enum value/.test(text)) return `${label} is not one of the allowed values`;
+  if (!/^Path /.test(text)) return text; // written for people in the schema
+  switch (e.kind) {
+    case 'required': return `${label} is required`;
+    case 'maxlength': return `${label} can have at most ${limit} characters`;
+    case 'minlength': return `${label} needs at least ${limit} characters`;
+    case 'max': return `${label} can be at most ${limit}`;
+    case 'min': return `${label} must be at least ${limit}`;
+    default: return `${label} is not valid`;
+  }
+}
+
 /** Maps library errors onto the API's error contract. */
 export function toAppError(err: any): AppError {
   if (err instanceof AppError) return err;
@@ -40,14 +58,15 @@ export function toAppError(err: any): AppError {
   if (err?.name === 'ValidationError' && err.errors) {
     const errors = Object.values<any>(err.errors)
       .filter((e) => e.name !== 'ValidationError')
-      .map((e) => ({ field: e.path, message: e.name === 'CastError' ? `${humanize(String(e.path).split('.').pop()!)} is not valid` : e.kind === 'required' && !e.properties?.userMessage && /^Path/.test(e.message) ? `${humanize(String(e.path).split('.').pop()!)} is required` : String(e.message).replace(/^Path `([^`]+)`/, (_m, p) => humanize(p)) }));
+      .map((e) => ({ field: e.path, message: fieldMessage(e) }));
     return new AppError(422, 'Please correct the highlighted fields', 'VALIDATION_ERROR', errors);
   }
   if (err?.name === 'CastError') return new AppError(400, `Invalid value for ${err.path}`, 'BAD_REQUEST');
   if (err?.name === 'VersionError') return new AppError(409, 'This record was changed by someone else. Reload and try again.', 'CONFLICT');
   if (err?.code === 11000) {
-    const field = Object.keys(err.keyPattern ?? {}).filter((k) => k !== 'company').pop() ?? 'record';
-    return new AppError(409, `A record with this ${humanize(field).toLowerCase()} already exists`, 'DUPLICATE', [{ field, message: 'Already in use' }]);
+    const fields = Object.keys(err.keyPattern ?? {}).filter((k) => !['company', 'isDeleted'].includes(k));
+    const names = fields.map((f) => humanize(f).toLowerCase()).join(' and ') || 'record';
+    return new AppError(409, `A record with this ${names} already exists`, 'DUPLICATE', [{ field: fields.pop() ?? 'record', message: 'Already in use' }]);
   }
   if (err instanceof multer.MulterError) return new AppError(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400, err.code === 'LIMIT_FILE_SIZE' ? `Files can be at most ${env.MAX_UPLOAD_MB} MB` : 'Upload one file in the "file" field', 'UPLOAD_ERROR');
   if (err?.type === 'entity.parse.failed') return new AppError(400, 'Malformed JSON body', 'BAD_REQUEST');

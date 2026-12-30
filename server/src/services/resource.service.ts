@@ -6,14 +6,14 @@ import { Counter } from '../models';
 import { resources } from '../resources/registry';
 import { emitChange } from '../sockets/hub';
 import { badRequest, conflict, FieldError, forbidden, invalid, notFound } from '../utils/errors';
-import { escapeRegex, humanize, idOf } from '../utils/helpers';
+import { addDays, escapeRegex, humanize, idOf, utcDay } from '../utils/helpers';
 import { assertCan, assertProjectAccess, can, scopeFilter, subjectOf, usersWithPermission } from './access.service';
 import { audit, diff } from './audit.service';
 import { notify } from './notification.service';
 
 type Query = Record<string, unknown>;
 const SYSTEM_FIELDS = ['_id', '__v', 'company', 'code', 'createdBy', 'updatedBy', 'createdAt', 'updatedAt', 'isDeleted', 'deletedAt', 'workflowLog', 'versions'];
-const RESERVED_QUERY = new Set(['page', 'pageSize', 'sort', 'search', 'from', 'to', 'overdue', 'format']);
+const RESERVED_QUERY = new Set(['page', 'pageSize', 'sort', 'search', 'from', 'to', 'overdue', 'format', 'group', 'due', 'trend']);
 const MAX_PAGE = 100;
 /** People and machines move between projects, so they may be referenced across them. */
 const POOLED = new Set(['Employee', 'Labour', 'Equipment']);
@@ -191,11 +191,45 @@ export async function stats(def: ResourceDefinition, actor: Actor, query: Query)
     { $match },
     { $group: { _id: def.model.schema.path('status') ? '$status' : null, count: { $sum: 1 }, amount: { $sum: sumField ? `$${sumField}` : 0 } } },
   ]);
+  const extra = await breakdowns(def, actor, query, $match, sumField);
   return {
+    ...extra,
     total: rows.reduce((a: number, r: any) => a + r.count, 0),
     amount: sumField ? rows.reduce((a: number, r: any) => a + r.amount, 0) : null,
     byStatus: rows.filter((r: any) => r._id).map((r: any) => ({ status: r._id, count: r.count, amount: r.amount })),
   };
+}
+
+/** Records in these states no longer have a deadline. */
+const FINISHED = ['paid', 'void', 'cancelled', 'completed', 'done', 'passed', 'closed', 'resolved', 'accepted', 'awarded', 'rejected', 'superseded', 'retired', 'inactive'];
+/** Optional figures behind the summary above a list: by category, by due date and by month. */
+async function breakdowns(def: ResourceDefinition, actor: Actor, query: Query, $match: Query, sumField?: string) {
+  const hidden = hiddenFields(def, actor);
+  const path = (name: unknown, instance: string): string | undefined => {
+    if (!name) return undefined;
+    const p: any = typeof name === 'string' && !hidden.includes(name) ? def.model.schema.path(name) : undefined;
+    if (p?.instance !== instance || (instance === 'String' && !p.enumValues?.length)) throw badRequest(`Cannot group by "${String(name)}"`);
+    return name as string;
+  };
+  const group = path(query['group'], 'String');
+  const due = path(query['due'], 'Date');
+  const amount = { $sum: sumField ? `$${sumField}` : 0 };
+  const out: Record<string, unknown> = {};
+  if (group) out['groups'] = (await def.model.aggregate([{ $match }, { $group: { _id: `$${group}`, count: { $sum: 1 }, amount } }, { $sort: { amount: -1, count: -1 } }] as any)).map((r: any) => ({ key: r._id ?? 'other', count: r.count, amount: r.amount }));
+  if (due) {
+    const today = utcDay();
+    const n = (range: object) => def.model.countDocuments({ $and: [$match, { [due]: range, status: { $nin: FINISHED } }] } as any);
+    const [passed, in30, in90, later] = await Promise.all([n({ $lt: today }), n({ $gte: today, $lt: addDays(today, 30) }), n({ $gte: addDays(today, 30), $lt: addDays(today, 90) }), n({ $gte: addDays(today, 90) })]);
+    out['due'] = { passed, in30, in90, later };
+  }
+  if (query['trend'] === 'true') {
+    const field = def.dateField ?? 'createdAt';
+    const now = new Date();
+    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+    const rows = await def.model.aggregate([{ $match: { $and: [$match, { [field]: { $gte: from, $lte: now } }] } }, { $group: { _id: { $dateToString: { format: '%Y-%m', date: `$${field}` } }, count: { $sum: 1 }, amount } }] as any);
+    out['trend'] = Array.from({ length: 6 }, (_, i) => { const month = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1)).toISOString().slice(0, 7); const r: any = rows.find((x: any) => x._id === month); return { month, count: r?.count ?? 0, amount: r?.amount ?? 0 }; });
+  }
+  return out;
 }
 
 /** Loads a document enforcing tenant and row-level access. */
@@ -220,10 +254,19 @@ export async function get(def: ResourceDefinition, actor: Actor, id: string): Pr
   return out;
 }
 
+/** Names are offered to people who work with records that point to them: whoever raises a purchase must be able to pick a supplier. */
+const isChoiceFor = (def: ResourceDefinition, actor: Actor): boolean => resources.some((other) =>
+  ['read', 'create', 'update'].some((action) => can(actor, `${subjectOf(other)}:${action}`)) && refPaths(other).some((r) => r.ref === def.model.modelName));
+const LOOKUP_FILTERS = ['search', 'project', 'site', 'status'];
+
 /** Small option lists for form selectors. Names only, always tenant scoped. */
 export async function lookup(def: ResourceDefinition, actor: Actor, query: Query) {
   if (actor.scope === 'client' && !def.clientFilter) throw forbidden();
   const { ids, ...rest } = query;
+  if (!can(actor, `${subjectOf(def)}:read`)) {
+    // Other filters would let people without read access test the content of a record.
+    if (!isChoiceFor(def, actor) || Object.keys(rest).some((k) => !LOOKUP_FILTERS.includes(k))) throw forbidden();
+  }
   const filter = await buildFilter(def, actor, rest);
   if (ids) filter['$and'].push({ _id: { $in: String(ids).split(',').filter((i) => Types.ObjectId.isValid(i)).map((i) => new Types.ObjectId(i)) } });
   const extra = def.key === 'materials' ? ' unit standardRate' : def.key === 'users' ? ' jobTitle' : '';

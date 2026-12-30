@@ -6,14 +6,14 @@ import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
-import { env } from './config/env';
+import { apiDocs, env } from './config/env';
 import { logger } from './config/logger';
 import { openApiDocument } from './config/openapi';
 import { apiLimiter, errorHandler, notFoundHandler } from './middleware';
 import { registerResources } from './resources/registry';
 import { apiRouter } from './routes';
 
-export const corsOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+export const corsOrigins = (env.CORS_ORIGINS ?? env.APP_URL).split(',').map((o) => o.trim()).filter(Boolean);
 
 export function createApp() {
   registerResources();
@@ -23,9 +23,11 @@ export function createApp() {
   // Flat query strings only: "?a[$ne]=1" stays a harmless literal key.
   app.set('query parser', 'simple');
 
-  const docs = openApiDocument();
-  app.get('/api/docs.json', (_req, res) => { res.json(docs); });
-  app.use('/api/docs', helmet({ contentSecurityPolicy: { directives: { 'script-src': ["'self'", "'unsafe-inline'"] } } }), swaggerUi.serve, swaggerUi.setup(docs));
+  if (apiDocs) {
+    const docs = openApiDocument();
+    app.get('/api/docs.json', (_req, res) => { res.json(docs); });
+    app.use('/api/docs', helmet({ contentSecurityPolicy: { directives: { 'script-src': ["'self'", "'unsafe-inline'"] } } }), swaggerUi.serve, swaggerUi.setup(docs));
+  }
 
   app.use(helmet());
   app.use(cors({ origin: corsOrigins, credentials: true, exposedHeaders: ['Content-Disposition'] }));
@@ -46,6 +48,8 @@ export function createApp() {
   app.use(compression());
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
+  // Answers depend on who asks, so a CDN in front of the API must never keep them.
+  app.use('/api/v1', (_req, res, next) => { res.setHeader('Cache-Control', 'private, no-cache'); next(); });
   app.use('/api/v1', apiLimiter, apiRouter());
   app.use(notFoundHandler);
   app.use(errorHandler);

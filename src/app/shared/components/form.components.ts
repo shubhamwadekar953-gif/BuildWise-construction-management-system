@@ -101,7 +101,7 @@ export class FormFieldComponent implements OnInit, OnChanges, OnDestroy {
     set('description', o.label); set('unit', o.unit); set('rate', o.rate);
   }
   private updateQuery(): void {
-    const next = Object.fromEntries(Object.entries(this.field.refBy ?? {}).map(([api, key]) => [api, (this.root ?? this.group).get(key)?.value ?? '']));
+    const next = { ...this.field.refFilter, ...Object.fromEntries(Object.entries(this.field.refBy ?? {}).map(([api, key]) => [api, (this.root ?? this.group).get(key)?.value ?? ''])) };
     if (JSON.stringify(next) !== JSON.stringify(this.query)) this.query = next;
   }
 }

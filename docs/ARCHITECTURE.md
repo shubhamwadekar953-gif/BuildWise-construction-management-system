@@ -23,13 +23,21 @@ Thirty-four modules need the same things: list, filter, sort, search, export, cr
 
 To add a module, add a model, a definition, permissions, a config and a route. The contract test checks that they agree.
 
+### Photos
+
+Project photos have their own model and routes. On upload the API turns each photo, resizes it, makes a thumbnail with `sharp`, and drops the original together with its location data. Photos are private: the web application fetches them with the access token and shows them from memory. Clients see only photos marked as shared. Pictures of materials, equipment and project types are bundled samples.
+
+### Mobile app
+
+The mobile app is the web application, installed from the browser. `src/manifest.webmanifest` describes it, and Angular's service worker (`ngsw-config.json`) keeps the program files, never API data. `src/app/layout/mobile.components.ts` holds the bottom bar, quick actions, connection notice and installation page. The service worker runs only in the production build.
+
 ## Folders
 
 | Path | Content |
 | --- | --- |
 | `src/app/core` | Session, HTTP interceptors, guards, sockets, toasts, theme |
 | `src/app/shared` | Form engine, table, charts, dialogs, pipes, directives, validators |
-| `src/app/layout` | Sidebar, top bar, search, notifications, breadcrumbs |
+| `src/app/layout` | Sidebar, top bar, search, notifications, breadcrumbs, mobile app shell |
 | `src/app/features` | One folder per module, plus dashboards, reports, insights and chat |
 | `server/src/resources` | Module definitions and approval workflows |
 | `server/src/services` | Business rules |
@@ -43,7 +51,7 @@ To add a module, add a model, a definition, permissions, a config and a route. T
 | Area | Modules |
 | --- | --- |
 | Identity | Authentication, users, roles and permissions, companies, settings, audit log |
-| Projects | Projects, sites, planning and Gantt, tasks and board, daily reports, work orders, calendar |
+| Projects | Projects, photo gallery, sites, planning and Gantt, tasks and board, daily reports, work orders, calendar |
 | People | Employees, labour, attendance (muster and check-in), contractors, clients, architects, engineers |
 | Supply | Materials, inventory, stock movements, purchase orders, suppliers, equipment, maintenance |
 | Finance | Budgets, expenses, invoices, payments, tenders, quotations |

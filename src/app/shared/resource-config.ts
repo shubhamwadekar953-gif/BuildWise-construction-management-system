@@ -14,6 +14,8 @@ export interface FieldDef {
   ref?: string;
   /** Limits the lookup by other form values: { apiFilter: formKey }. */
   refBy?: Record<string, string>;
+  /** Fixed limits of the lookup, for example only open invoices. */
+  refFilter?: Record<string, string>;
   hint?: string;
   placeholder?: string;
   wide?: boolean;
@@ -37,6 +39,27 @@ export interface ColumnDef { key: string; label: string; type?: ColumnType; sub?
 export interface FilterDef { key: string; label: string; options?: string[]; ref?: string; }
 export interface RelatedDef { title: string; resource: string; param: string; permission?: string; columns: ColumnDef[]; }
 
+/** Card layout of a list. The table stays one click away. */
+export interface CardsDef {
+  /** project: photo card. photo: bundled picture by category. person: initials. sheet: preview of the stored file. */
+  layout: 'project' | 'photo' | 'person' | 'sheet';
+  /** Folder under assets/photos; the record's category picks the picture. */
+  folder?: 'materials' | 'equipment';
+  sub?: ColumnDef;
+  facts: ColumnDef[];
+}
+/** Figures above a list, chosen for what people decide on that screen. */
+export interface InsightDef {
+  /** Workflow order; each step shows its count and value and filters the list. */
+  pipeline?: string[];
+  /** Share by an enum field; a row filters the list when the field is also a filter. */
+  split?: { key: string; label: string; by?: 'count' | 'amount' };
+  /** What has expired or falls due soon. */
+  due?: { key: string; label: string; passed: string };
+  /** Last six months. */
+  trend?: { label: string; by: 'count' | 'amount' };
+}
+
 export interface ResourceConfig {
   /** API path segment. */
   key: string;
@@ -47,6 +70,10 @@ export interface ResourceConfig {
   icon: string;
   titleKey: string;
   columns: ColumnDef[];
+  cards?: CardsDef;
+  insight?: InsightDef;
+  /** Key figures under the title of a record. */
+  highlights?: ColumnDef[];
   filters?: FilterDef[];
   dateFilter?: string;
   searchHint?: string;

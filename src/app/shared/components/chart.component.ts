@@ -9,6 +9,9 @@ import { formatMoney } from '../pipes/pipes';
 Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 export interface ChartSeries { label: string; data: number[]; }
 
+/** Leaves about two thirds of the width to the bars. */
+export const shorten = (label: string, width: number): string => { const max = Math.max(12, Math.floor(width / 3 / 6.5)); return label.length > max ? `${label.slice(0, max - 1).trimEnd()}…` : label; };
+
 /** Bar or line chart that follows the theme, with a legend, hover values and an equivalent table. */
 @Component({
   selector: 'app-chart', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +38,7 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   private draw(): void {
     const css = getComputedStyle(document.documentElement);
     const token = (n: string) => css.getPropertyValue(n).trim();
-    const font = { family: "'IBM Plex Sans', sans-serif", size: 12 };
+    const font = { family: "Inter, sans-serif", size: 11.5 };
     const value = { grid: { color: token('--line'), drawBorder: false }, ticks: { color: token('--ink-2'), font, maxTicksLimit: 5, callback: (v: string | number) => this.format(Number(v)) }, beginAtZero: true };
     const category = { grid: { display: false, drawBorder: false }, ticks: { color: token('--ink-2'), font, maxRotation: 0, autoSkipPadding: 12 } };
     this.zone.runOutsideAngular(() => {
@@ -45,7 +48,8 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
         data: { labels: this.labels, datasets: this.series.map((s, i) => { const c = token(`--s${i + 1}`); return { label: s.label, data: s.data, backgroundColor: c, borderColor: this.type === 'line' ? c : token('--surface'), borderWidth: this.type === 'line' ? 2 : { top: 0, bottom: 0, left: 1, right: 1 }, borderRadius: 4, maxBarThickness: 22, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 16, tension: 0 } as any; }) },
         options: {
           responsive: true, maintainAspectRatio: false, animation: false, indexAxis: this.horizontal ? 'y' : 'x', interaction: { mode: 'index', intersect: false, axis: this.horizontal ? 'y' : 'x' },
-          scales: this.horizontal ? { x: value as any, y: category as any } : { x: category as any, y: value as any },
+          // Long names lose their end, not their beginning; the tooltip and the value table show them in full.
+          scales: this.horizontal ? { x: value as any, y: { ...category, ticks: { ...category.ticks, callback: (_: unknown, i: number) => shorten(this.labels[i] ?? '', this.canvas.nativeElement.clientWidth) } } as any } : { x: category as any, y: value as any },
           plugins: { tooltip: { backgroundColor: token('--nav-bg'), titleFont: font, bodyFont: font, padding: 10, boxPadding: 4, callbacks: { label: (c) => ` ${c.dataset.label}: ${this.format(Number(c.raw), false)}` } } },
         },
       });

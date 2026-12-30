@@ -27,11 +27,11 @@ export class CellPipe implements PipeTransform {
 @Component({
   selector: 'app-table', changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th *ngFor="let c of visible" [class.right]="isRight(c)" [attr.aria-sort]="ariaSort(c)">
+  <div class="table-wrap"><table class="table stackable" role="table">
+    <thead><tr role="row"><th *ngFor="let c of visible" [class.right]="isRight(c)" [attr.aria-sort]="ariaSort(c)">
       <button *ngIf="c.sortable; else plain" (click)="toggle(c)">{{ c.label }}<app-icon [name]="sortIcon(c)" [size]="15"></app-icon></button><ng-template #plain>{{ c.label }}</ng-template></th></tr></thead>
-    <tbody><tr *ngFor="let r of rows; trackBy: trackId" [class.clickable]="clickable" [attr.tabindex]="clickable && !linkBase ? 0 : null" (click)="open(r, $event)" (keydown.enter)="open(r, $event)">
-      <td *ngFor="let c of visible; let first = first" [class.right]="isRight(c)" [class.strong]="first" [class.nowrap]="c.key === 'code' || c.type === 'date'">
+    <tbody><tr *ngFor="let r of rows; trackBy: trackId" role="row" [class.clickable]="clickable" [attr.tabindex]="clickable && !linkBase ? 0 : null" (click)="open(r, $event)" (keydown.enter)="open(r, $event)">
+      <td *ngFor="let c of visible; let first = first" role="cell" [attr.data-label]="first ? null : c.label" [class.nil]="!first && nil(r[c.key])" [class.right]="isRight(c)" [class.strong]="first" [class.nowrap]="c.key === 'code' || c.type === 'date'">
         <ng-container [ngSwitch]="c.type"><app-status *ngSwitchCase="'status'" [value]="r[c.key]"></app-status><app-progress *ngSwitchCase="'progress'" [value]="r[c.key]"></app-progress>
           <ng-container *ngSwitchDefault><a *ngIf="first && linkBase; else plainCell" class="rec" [routerLink]="[linkBase, r._id]">{{ (r | cell: c.key:c.type) || '–' }}</a><ng-template #plainCell>{{ (r | cell: c.key:c.type) || '–' }}</ng-template><div *ngIf="c.sub && (r | cell: c.sub:c.subType) as s" class="small muted sub">{{ s }}</div></ng-container></ng-container>
       </td></tr></tbody></table></div>`,
@@ -44,6 +44,8 @@ export class TableComponent {
   @Output() sortChange = new EventEmitter<string>(); @Output() rowOpen = new EventEmitter<Rec>();
   constructor(private auth: AuthService) {}
   get visible(): ColumnDef[] { return this.columns.filter((c) => this.auth.can(c.permission)); }
+  /** Empty values are left out when rows are stacked on a phone. */
+  nil = (v: unknown): boolean => v === null || v === undefined || v === '';
   isRight = (c: ColumnDef) => c.type === 'money' || c.type === 'number';
   trackId = (_: number, r: Rec) => r._id ?? r.id;
   private keyOf = (c: ColumnDef) => c.sortKey ?? c.key;

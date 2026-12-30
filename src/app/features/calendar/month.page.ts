@@ -22,6 +22,7 @@ export class MonthPage implements OnInit {
     this.cells = Array.from({ length: 42 }, (_, i) => { const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i); return { date, key: key(date), other: date.getMonth() !== this.month.getMonth(), today: key(date) === key(new Date()), events: [] }; });
     if (this.cells[35]!.other) this.cells.length = 35;
     const end = new Date(this.cells[this.cells.length - 1]!.date.getTime() + 86_400_000 - 1);
-    this.api.list('calendar', { from: first.toISOString(), to: end.toISOString(), pageSize: 100 }).subscribe((p) => { for (const c of this.cells) c.events = p.items.filter((e) => key(new Date(e.start)) === c.key); this.cdr.markForCheck(); });
+    const cells = this.cells;
+    this.api.list('calendar', { from: first.toISOString(), to: end.toISOString(), pageSize: 100 }).subscribe((p) => { if (cells !== this.cells) return; /* another month was opened meanwhile */ for (const c of cells) c.events = p.items.filter((e) => key(new Date(e.start)) === c.key); this.cdr.markForCheck(); });
   }
 }

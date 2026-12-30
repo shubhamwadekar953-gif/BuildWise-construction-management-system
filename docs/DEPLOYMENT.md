@@ -1,6 +1,6 @@
 # Deployment
 
-This guide installs BuildWise on one Linux server with Docker Compose. Start with staging, and use the same steps for production once staging has passed.
+This guide installs BuildWise on one Linux server with Docker Compose. For Vercel, see [the Vercel guide](DEPLOY-VERCEL.md). Start with staging, and use the same steps for production once staging has passed.
 
 > The container files have been reviewed but never run, because Docker was not available during development. The first staging installation is their real test.
 
@@ -130,6 +130,7 @@ To roll back, check out the previous commit and repeat the last two commands. Re
 - [ ] The audit log shows real visitor addresses, not the proxy's (this proves `TRUST_PROXY`)
 - [ ] Two people see each other's changes without reloading (this proves WebSockets through your proxy)
 - [ ] Upload, download, PDF and Excel export work
+- [ ] The app installs on one Android phone and one iPhone, takes a photo and checks in on site
 - [ ] An e-mail reaches the test inbox, if SMTP is set
 - [ ] A backup was restored and its records were checked
 - [ ] The server restarts and everything comes back by itself
@@ -139,4 +140,4 @@ To roll back, check out the previous commit and repeat the last two commands. Re
 ## Known limits
 
 - Run one `api` container per environment. More need a shared socket adapter and rate-limit store.
-- `/api/docs` describes the API publicly. It shows no data; block it at your proxy if you prefer.
+- `/api/docs` is switched off in production. Set `API_DOCS=true` for the API to publish it.

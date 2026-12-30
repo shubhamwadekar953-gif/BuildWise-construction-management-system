@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { after, before, test } from 'node:test';
+import { createHash } from 'crypto';
+import { after, before, mock, test } from 'node:test';
 import { app, must, PASSWORD, request, start, stop, tenant } from './helpers';
 import { RefreshToken, Role, User } from '../src/models';
 
@@ -88,4 +89,38 @@ test('deactivation takes effect on the next request', async () => {
   assert.equal((await e.get('/projects')).status, 200);
   await must(t.admin.patch(`/users/${e.id}`, { isActive: false }), 200);
   assert.equal((await e.get('/projects')).status, 401);
+});
+
+test('a database outage during renewal does not end the session', async () => {
+  const t = await tenant();
+  const c = cookie(await login(t.adminEmail));
+  const refresh = (value: string) => request(app).post('/api/v1/auth/refresh').set('Cookie', value);
+  const outage = mock.method(RefreshToken, 'findOneAndUpdate', () => { throw new Error('database unreachable'); });
+  const failed = await refresh(c);
+  outage.mock.restore();
+  assert.equal(failed.status, 500);
+  assert.equal(failed.headers['set-cookie'], undefined, 'the cookie stays');
+  assert.equal((await refresh(c)).status, 200, 'the same session continues');
+  const refused = await refresh('bw_refresh=unknown');
+  assert.equal(refused.status, 401);
+  assert.match(refused.headers['set-cookie']![0]!, /^bw_refresh=;/, 'a refused session is removed');
+});
+
+test('password reset: same answer for everyone, one use per link, other sessions end', async () => {
+  const t = await tenant();
+  const c = cookie(await login(t.adminEmail));
+  const forgot = (email: string) => request(app).post('/api/v1/auth/forgot-password').send({ email });
+  assert.equal((await forgot('nobody@t.example')).status, 204);
+  assert.equal((await forgot(t.adminEmail)).status, 204);
+  assert.ok((await User.findOne({ email: t.adminEmail } as any).select('+resetTokenHash') as any).resetTokenHash);
+  // The token only exists in the e-mail, so the test stores one it knows.
+  const token = 'a'.repeat(64);
+  await User.updateOne({ email: t.adminEmail } as any, { resetTokenHash: createHash('sha256').update(token).digest('hex') });
+  const reset = (password: string) => request(app).post('/api/v1/auth/reset-password').send({ token, password });
+  assert.equal((await reset('weak')).status, 422);
+  assert.equal((await reset('Fresh-Girder-77')).status, 204);
+  assert.equal((await reset('Fresh-Girder-78')).status, 400, 'the link works once');
+  assert.equal((await login(t.adminEmail)).status, 401, 'old password');
+  assert.equal((await login(t.adminEmail, 'Fresh-Girder-77')).status, 200);
+  assert.equal((await request(app).post('/api/v1/auth/refresh').set('Cookie', c)).status, 401, 'signed out elsewhere');
 });

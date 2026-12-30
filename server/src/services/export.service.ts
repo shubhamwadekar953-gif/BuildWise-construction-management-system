@@ -101,7 +101,9 @@ function exportColumns(def: ResourceDefinition): ReportColumn[] {
 
 export async function exportList(res: Response, def: ResourceDefinition, actor: Actor, query: Record<string, unknown>): Promise<void> {
   const format = parseFormat(query['format']);
-  const { items } = await list(def, actor, { ...query, format: undefined, page: 1, pageSize: EXPORT_LIMIT }, EXPORT_LIMIT);
+  const { items, total } = await list(def, actor, { ...query, format: undefined, page: 1, pageSize: EXPORT_LIMIT }, EXPORT_LIMIT);
+  // A file that silently misses rows is worse than no file.
+  if (total > EXPORT_LIMIT) throw badRequest(`This list has ${total.toLocaleString('en-IN')} records. Use the filters to get to ${EXPORT_LIMIT.toLocaleString('en-IN')} or fewer, then export again.`);
   // Drops protected and unused columns; a landscape page fits about ten.
   const used = exportColumns(def).filter((c) => items.some((i: any) => i[c.key] !== undefined && i[c.key] !== null && i[c.key] !== ''));
   await sendReport(res, actor, { title: `${def.label} list`, columns: format === 'pdf' ? used.slice(0, 10) : used, rows: items }, format);

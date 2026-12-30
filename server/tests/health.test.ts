@@ -12,6 +12,11 @@ test('requests carry an id that can be followed through the logs', async () => {
   assert.notEqual((await request(app).get('/api/v1/health/live').set('X-Request-Id', 'bad id; x=1')).headers['x-request-id'], 'bad id; x=1');
 });
 
+test('answers may not be kept by shared caches between the browser and the API', async () => {
+  assert.equal((await request(app).get('/api/v1/health')).headers['cache-control'], 'private, no-cache');
+  assert.equal((await request(app).get('/api/v1/projects')).headers['cache-control'], 'private, no-cache');
+});
+
 test('an unreachable database takes the API out of service without calling for a restart', async () => {
   assert.deepEqual((await request(app).get('/api/v1/health/ready')).body, { status: 'ok', database: 'ok' });
   assert.equal((await request(app).get('/api/v1/health')).status, 200);

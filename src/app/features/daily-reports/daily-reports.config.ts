@@ -2,6 +2,8 @@ import { projectColumn, projectField, projectFilter, ResourceConfig, siteField, 
 
 export const DAILY_REPORTS: ResourceConfig = {
   key: 'daily-reports', title: 'Daily site reports', singular: 'Daily report', icon: 'summarize', titleKey: 'date', dateFilter: 'Date',
+  insight: { split: { key: 'weather', label: 'Reports by weather' }, trend: { label: 'Reports per month', by: 'count' } },
+  highlights: [{ key: 'project', label: 'Project', type: 'ref' }, { key: 'weather', label: 'Weather', type: 'enum' }, { key: 'temperature', label: 'Temperature (°C)', type: 'number' }, { key: 'labourCount', label: 'Labour', type: 'number' }, { key: 'delayHours', label: 'Hours lost', type: 'number' }],
   columns: [{ key: 'date', label: 'Date', type: 'date', sub: 'code', sortable: true }, projectColumn, { key: 'site', label: 'Site', type: 'ref' }, { key: 'progress', label: 'Progress', type: 'progress' }, { key: 'labourCount', label: 'Labour', type: 'number' }, { key: 'delayHours', label: 'Delay hours', type: 'number' }, { key: 'createdBy', label: 'Reported by', type: 'ref' }, statusColumn], filters: [projectFilter, { key: 'weather', label: 'Weather', options: ['clear', 'cloudy', 'rain', 'storm', 'extreme_heat'] }],
   emptyHint: 'One report per site and day. Approved reports update project progress.',
   sections: [

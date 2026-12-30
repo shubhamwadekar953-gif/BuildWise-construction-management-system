@@ -10,6 +10,7 @@ export const projectResources: ResourceDefinition[] = [
   {
     key: 'projects', label: 'Project', model: Project, codePrefix: 'PRJ', titleField: 'name', search: ['name', 'city'], dateField: 'startDate',
     populate: ['client', 'manager', 'team'], sumField: 'contractValue',
+    readOnly: ['coverPhoto'],
     protectedFields: [{ fields: ['estimatedCost'], permission: 'budgets:read' }],
     clientFilter: (a) => ({ client: oid(a.clientId) }), clientHidden: ['estimatedCost', 'team'],
     beforeSave: async (doc, actor) => {

@@ -36,6 +36,11 @@ test('screen configuration matches the API models', { skip }, async () => {
     for (const f of [...c.columns, ...(c.derived ?? [])]) { check('view', schema, f); if (f.sub) check('view', schema, { key: f.sub }); }
     // 'overdue' is a query flag computed by the API, not a stored field.
     for (const f of (c.filters ?? []).filter((x: any) => x.key !== 'overdue')) check('filter', schema, f);
+    for (const f of [...(c.highlights ?? []), ...(c.cards?.facts ?? []), ...(c.cards?.sub ? [c.cards.sub] : [])]) check('cards', schema, f);
+    if (c.insight?.split && !values(at(schema, c.insight.split.key))?.length) problems.push(`${c.key}.insight: ${c.insight.split.key} is not an enum`);
+    if (c.insight?.due && at(schema, c.insight.due.key)?.instance !== 'Date') problems.push(`${c.key}.insight: ${c.insight.due.key} is not a date`);
+    // Every status must be in the pipeline, or records would drop out of the counts.
+    if (c.insight?.pipeline) assert.deepEqual([...c.insight.pipeline].sort(), [...values(at(schema, 'status'))!].sort(), `${c.key}.insight.pipeline`);
     check('title', schema, { key: c.titleKey });
     for (const r of c.related ?? []) {
       const other = resources.find((x) => x.key === r.resource);

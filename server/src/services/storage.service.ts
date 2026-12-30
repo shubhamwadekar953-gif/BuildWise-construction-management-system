@@ -1,5 +1,5 @@
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { createReadStream, promises as fs } from 'fs';
+import { constants, createReadStream, promises as fs } from 'fs';
 import path from 'path';
 import type { Readable } from 'stream';
 import { env } from '../config/env';
@@ -8,10 +8,20 @@ interface StorageDriver {
   put(key: string, data: Buffer, mime: string): Promise<void>;
   get(key: string): Promise<Readable>;
   remove(key: string): Promise<void>;
+  /** Fails at start-up instead of at the first upload. */
+  check?(): Promise<void>;
 }
 
 const root = path.resolve(env.UPLOAD_DIR);
 const local: StorageDriver = {
+  async check() {
+    try {
+      await fs.mkdir(root, { recursive: true });
+      await fs.access(root, constants.W_OK);
+    } catch (err) {
+      throw new Error(`The upload folder ${root} is not writable. Fix its owner, or use STORAGE_DRIVER=s3.`, { cause: err });
+    }
+  },
   async put(key, data) {
     const target = path.join(root, key);
     await fs.mkdir(path.dirname(target), { recursive: true });

@@ -59,7 +59,7 @@ export class VersionsComponent implements OnChanges {
   }
 }
 
-const VERBS: Record<string, string> = { create: 'created this', update: 'edited', delete: 'deleted this', submit: 'submitted for approval', approve: 'approved', reject: 'rejected', attach: 'attached a file', detach: 'removed a file', receive: 'received goods', new_version: 'added a version' };
+export const VERBS: Record<string, string> = { create: 'created this', update: 'edited', delete: 'deleted this', submit: 'submitted for approval', approve: 'approved', reject: 'rejected', attach: 'attached a file', detach: 'removed a file', receive: 'received goods', new_version: 'added a version', add_photo: 'added a photo', remove_photo: 'removed a photo', login: 'signed in', muster: 'recorded attendance for', issue: 'issued', order: 'placed the order', start: 'started', complete: 'completed', publish: 'published', award: 'awarded', pass: 'passed', fail: 'failed', cancel: 'cancelled', close: 'closed', export: 'exported' };
 @Component({
   selector: 'app-history', changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ol><li *ngFor="let h of items"><p><span class="strong">{{ h.userName }}</span> {{ verb(h.action) }} <span class="small muted">{{ h.createdAt | ago }}</span></p><p *ngIf="h.note" class="note">{{ h.note }}</p>
@@ -79,4 +79,20 @@ export class HistoryComponent implements OnChanges {
     if (/^\d{4}-\d\d-\d\dT/.test(String(v))) return String(v).slice(0, 10);
     return String(v).slice(0, 80);
   }
+}
+
+const DONE: Record<string, string> = { submit: 'Submitted', approve: 'Approved', reject: 'Rejected', cancel: 'Cancelled', receive: 'Goods received', order: 'Ordered', issue: 'Issued', publish: 'Published', start: 'Started', complete: 'Completed', award: 'Awarded', resolve: 'Resolved', reopen: 'Reopened', close: 'Closed', void: 'Voided', pass: 'Passed', fail: 'Failed' };
+/** Who moved the record from step to step, and when. */
+@Component({
+  selector: 'app-trail', changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ol><li class="good"><app-icon name="edit_note" [size]="16"></app-icon><div><b>Created</b><p class="small muted">{{ record.createdBy?.name || 'System' }}<br>{{ record.createdAt | day: true }}</p></div></li>
+    <li *ngFor="let l of record.workflowLog" [class.bad]="bad(l.action)" [class.good]="!bad(l.action)"><app-icon [name]="bad(l.action) ? 'close' : 'check'" [size]="16"></app-icon><div><b>{{ label(l.action) }}</b><p class="small muted">{{ l.byName }}<br>{{ l.at | day: true }}</p><p *ngIf="l.note" class="small">{{ l.note }}</p></div></li>
+    <li *ngIf="waiting" class="wait"><app-icon name="hourglass_empty" [size]="16"></app-icon><div><b>Waiting for approval</b><p class="small muted">Someone other than the submitter decides</p></div></li></ol>`,
+  styles: ['ol{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}li{display:flex;gap:9px;min-width:0}app-icon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--mute-soft)}.good app-icon{background:var(--good-soft);color:var(--good)}.bad app-icon{background:var(--bad-soft);color:var(--bad)}.wait app-icon{background:var(--warn-soft);color:var(--warn)}b{font-weight:600}p{overflow-wrap:anywhere}'],
+})
+export class TrailComponent {
+  @Input() record: Rec;
+  bad = (a: string): boolean => ['reject', 'cancel', 'void', 'fail'].includes(a);
+  label = (a: string): string => DONE[a] ?? a.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+  get waiting(): boolean { return ['pending_approval', 'under_review', 'submitted'].includes(this.record.status); }
 }

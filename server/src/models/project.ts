@@ -1,6 +1,6 @@
-import { COST_CATEGORIES, PRIORITY } from '../constants/enums';
+import { COST_CATEGORIES, PHOTO_STAGES, PRIORITY } from '../constants/enums';
 import { round2, sum } from '../utils/helpers';
-import { schemaOf, address, computeTotals, dateOrder, latitude, lineItem, longitude, money, oneOf, percent, ref, reqText, requireItems, tenantModel, text, totals } from './base';
+import { schemaOf, address, defineModel, computeTotals, dateOrder, latitude, lineItem, longitude, money, oneOf, percent, ref, reqText, requireItems, tenantModel, text, totals } from './base';
 
 const milestone = schemaOf({
   title: reqText(), dueDate: { type: Date, required: true }, completedOn: Date,
@@ -15,7 +15,7 @@ export const Project = tenantModel('Project', {
   client: ref('Client'), manager: ref('User', { required: true }), team: [ref('User')],
   startDate: { type: Date, required: true }, endDate: { type: Date, required: true }, actualEndDate: Date,
   contractValue: money(), estimatedCost: money(), progress: percent(), builtUpArea: { type: Number, min: 0 },
-  ...address, latitude, longitude, milestones: [milestone],
+  ...address, latitude, longitude, milestones: [milestone], coverPhoto: ref('ProjectPhoto'),
 }, {
   indexes: [{ manager: 1 }, { team: 1 }, { client: 1 }],
   setup: (s) => {
@@ -26,6 +26,13 @@ export const Project = tenantModel('Project', {
     });
   },
 });
+
+/** Photographs are resized on arrival; the original, with its location data, is not kept. */
+export const ProjectPhoto = defineModel('ProjectPhoto', schemaOf({
+  company: ref('Company', { required: true }), project: ref('Project', { required: true }), stage: oneOf(PHOTO_STAGES, 'structure', { required: true }),
+  caption: text({ maxlength: 200 }), credit: text({ maxlength: 200 }), takenOn: { type: Date, required: true }, shared: { type: Boolean, default: false },
+  width: Number, height: Number, size: Number, imageKey: { type: String, required: true, select: false }, thumbKey: { type: String, required: true, select: false }, uploadedBy: ref('User'),
+}, { timestamps: true }).index({ company: 1, project: 1, takenOn: -1 }));
 
 export const Site = tenantModel('Site', {
   name: reqText(), project: ref('Project', { required: true }), supervisor: ref('User'),

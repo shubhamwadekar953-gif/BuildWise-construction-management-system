@@ -3,6 +3,7 @@ import { APP_INITIALIZER, ErrorHandler, Injectable, NgModule, Optional, SkipSelf
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { AuthInterceptor, ErrorInterceptor, LoadingInterceptor } from './interceptors/http.interceptors';
 import { AuthService } from './services/auth.service';
+import { InstallService } from './services/install.service';
 import { ToastService } from './services/ui.services';
 
 @Injectable()
@@ -27,5 +28,5 @@ const interceptor = (useClass: any) => ({ provide: HTTP_INTERCEPTORS, useClass, 
   ],
 })
 export class CoreModule {
-  constructor(@Optional() @SkipSelf() parent: CoreModule | null) { if (parent) throw new Error('CoreModule must be imported once, in AppModule'); }
+  constructor(@Optional() @SkipSelf() parent: CoreModule | null, _install: InstallService /* early, or the browser's install offer is missed */) { if (parent) throw new Error('CoreModule must be imported once, in AppModule'); }
 }

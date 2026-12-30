@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { logger } from '../config/logger';
 import { Company, Contractor, Equipment, Invoice, ProjectDocument, Site, Task } from '../models';
 import { usersWithPermission } from '../services/access.service';
+import { removeAbandonedUploads } from '../services/file.service';
 import { notify } from '../services/notification.service';
 import { addDays, idOf, utcDay } from '../utils/helpers';
 
@@ -43,7 +44,10 @@ export async function runReminders(now = new Date()): Promise<void> {
 }
 
 export function startJobs() {
-  const run = () => runReminders().catch((err) => logger.error({ err }, 'reminder job failed'));
+  const run = async () => {
+    await runReminders().catch((err) => logger.error({ err }, 'reminder job failed'));
+    await removeAbandonedUploads().catch((err) => logger.error({ err }, 'upload clean-up failed'));
+  };
   void run();
   return cron.schedule('0 7 * * *', run);
 }

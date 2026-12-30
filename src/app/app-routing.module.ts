@@ -1,8 +1,9 @@
 import { NgModule } from '@angular/core';
 import { NoPreloading, RouterModule, Routes } from '@angular/router';
 import { AuthGuard, GuestGuard } from './core/guards/guards';
-import { ForbiddenPage, NotFoundPage } from './features/system/system.pages';
+import { CreditsPage, ForbiddenPage, NotFoundPage } from './features/system/system.pages';
 import { ShellComponent } from './layout/layout.components';
+import { InstallPage } from './layout/mobile.components';
 
 const routes: Routes = [
   { path: 'auth', canActivate: [GuestGuard], loadChildren: () => import('./features/auth/auth.module').then((m) => m.AuthModule) },
@@ -11,6 +12,7 @@ const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', data: { crumb: 'Dashboard' }, title: 'Dashboard · BuildWise', loadChildren: () => import('./features/dashboard/dashboard.module').then((m) => m.DashboardModule) },
+      { path: 'gallery', data: { crumb: 'Photo gallery', permission: 'projects:read' }, title: 'Photo gallery · BuildWise', loadChildren: () => import('./features/gallery/gallery.module').then((m) => m.GalleryModule) },
       { path: 'architects', data: { crumb: 'Architects', permission: 'architects:read' }, title: 'Architects · BuildWise', loadChildren: () => import('./features/architects/architects.module').then((m) => m.ArchitectsModule) },
       { path: 'attendance', data: { crumb: 'Attendance', permission: 'attendance:read' }, title: 'Attendance · BuildWise', loadChildren: () => import('./features/attendance/attendance.module').then((m) => m.AttendanceModule) },
       { path: 'budgets', data: { crumb: 'Budgets', permission: 'budgets:read' }, title: 'Budgets · BuildWise', loadChildren: () => import('./features/budgets/budgets.module').then((m) => m.BudgetsModule) },
@@ -55,6 +57,8 @@ const routes: Routes = [
       { path: 'audit-logs', data: { crumb: 'Audit log', permission: 'audit-logs:read' }, title: 'Audit log · BuildWise', loadChildren: () => import('./features/audit-logs/audit-logs.module').then((m) => m.AuditLogsModule) },
       { path: 'settings', data: { crumb: 'Settings', permission: 'settings:read' }, title: 'Settings · BuildWise', loadChildren: () => import('./features/settings/settings.module').then((m) => m.SettingsModule) },
       { path: 'profile', data: { crumb: 'My profile' }, title: 'My profile · BuildWise', loadChildren: () => import('./features/profile/profile.module').then((m) => m.ProfileModule) },
+      { path: 'install', component: InstallPage, data: { crumb: 'Mobile app' }, title: 'Mobile app · BuildWise' },
+      { path: 'credits', component: CreditsPage, data: { crumb: 'Photo credits' }, title: 'Photo credits · BuildWise' },
       { path: 'forbidden', component: ForbiddenPage, title: 'No access · BuildWise' },
       { path: '**', component: NotFoundPage, title: 'Not found · BuildWise' },
     ],

@@ -1,3 +1,6 @@
+import { resourceRoutes } from '../features/resource/resource.module';
+import { shorten } from './components/chart.component';
+import { ResourceConfig } from './resource-config';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -81,5 +84,19 @@ describe('components', () => {
   it('previews wages with the same rule as the server', () => {
     const p = TestBed.createComponent(MusterPage).componentInstance;
     expect(p.wage({ status: 'present', dailyWage: 800, overtimeHours: 2 })).toBe(1100); expect(p.wage({ status: 'absent', dailyWage: 800, overtimeHours: 2 })).toBe(0);
+  });
+});
+
+describe('screens generated from a configuration', () => {
+  const routes = (extra: object) => resourceRoutes({ key: 'x', singular: 'X', sections: [], columns: [], ...extra } as unknown as ResourceConfig);
+  it('sends addresses of forms that do not exist to the list or the record', () => {
+    const closed = routes({ noCreate: true, noEdit: true });
+    expect(closed.find((r) => r.path === 'new')!.redirectTo).toBe('');
+    expect(closed.find((r) => r.path === ':id/edit')!.redirectTo).toBe(':id');
+    expect(routes({}).find((r) => r.path === 'new')!.component).toBeDefined();
+  });
+  it('shortens long chart labels at the end, more on narrow screens', () => {
+    expect(shorten('Metro Infrastructure Project', 260)).toBe('Metro Infras…');
+    expect(shorten('Metro Infrastructure Project', 900)).toBe('Metro Infrastructure Project');
   });
 });

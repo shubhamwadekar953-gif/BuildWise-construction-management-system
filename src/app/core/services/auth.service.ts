@@ -1,11 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { catchError, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable, of, throwError, timer } from 'rxjs';
+import { catchError, finalize, map, retry, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import { CurrentUser } from '../models';
+import { ApiError, CurrentUser } from '../models';
 
 const COMPANY_KEY = 'bw.company';
+
+/** The server refused the session. Anything else (no connection, server restarting) says nothing about it. */
+export const sessionRefused = (e: { status?: number }): boolean => e.status === 401 || e.status === 403;
 
 export function matchPermission(granted: string[], needed: string): boolean {
   return granted.includes('*') || granted.includes(needed) || granted.includes(`${needed.split(':')[0]}:*`);
@@ -32,7 +35,14 @@ export class AuthService {
   can(permission?: string | null): boolean { return !permission || (!!this.user && matchPermission(this.user.permissions, permission)); }
 
   /** Restores the session from the httpOnly refresh cookie on page load. */
-  restore(): Observable<boolean> { return this.refresh().pipe(switchMap(() => this.loadUser()), map(() => true), catchError(() => of(false))); }
+  restore(): Observable<boolean> {
+    return this.refresh().pipe(
+      switchMap(() => this.loadUser()), map(() => true),
+      // A server that is just restarting gets a moment before the sign-in page is shown.
+      retry({ count: 2, delay: (e: ApiError) => (navigator.onLine && !sessionRefused(e) ? timer(1500) : throwError(() => e)) }),
+      catchError(() => of(false)),
+    );
+  }
 
   login(email: string, password: string): Observable<CurrentUser> {
     localStorage.removeItem(COMPANY_KEY);
@@ -43,7 +53,7 @@ export class AuthService {
   refresh(): Observable<string> {
     this.refreshing$ ??= this.http.post<{ accessToken: string }>(`${this.base}/refresh`, {}).pipe(
       map((r) => (this.accessToken = r.accessToken)),
-      catchError((e) => { this.clear(); return throwError(() => e); }),
+      catchError((e) => { if (sessionRefused(e)) this.clear(); return throwError(() => e); }),
       finalize(() => (this.refreshing$ = null)),
       shareReplay(1),
     );

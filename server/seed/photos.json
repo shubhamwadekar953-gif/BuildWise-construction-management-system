@@ -1,0 +1,356 @@
+{
+ "sahyadri": [
+  {
+   "file": "sahyadri-plan.webp",
+   "stage": "design",
+   "caption": "Typical floor plan under review",
+   "daysAgo": 240,
+   "shared": true,
+   "credit": "Sample photo by Bajoga2021, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-before.webp",
+   "stage": "before",
+   "caption": "Road frontage before work started",
+   "daysAgo": 214,
+   "shared": true,
+   "credit": "Sample photo by Sandeepdwivedisd, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-rebar.webp",
+   "stage": "foundation",
+   "caption": "Raft reinforcement laid out",
+   "daysAgo": 150,
+   "shared": true,
+   "credit": "Sample photo by Useradd, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-slab.webp",
+   "stage": "structure",
+   "caption": "Slab shuttering and props",
+   "daysAgo": 62,
+   "shared": false,
+   "credit": "Sample photo by Vinhtantran, CC BY 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-towers-a.webp",
+   "stage": "structure",
+   "caption": "Both towers rising with two cranes",
+   "daysAgo": 46,
+   "shared": true,
+   "credit": "Sample photo by Biswarup Ganguly, CC BY 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-towers-b.webp",
+   "stage": "structure",
+   "caption": "Tower face and hoist mast",
+   "daysAgo": 21,
+   "shared": true,
+   "credit": "Sample photo by Biswarup Ganguly, CC BY 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-towers-c.webp",
+   "stage": "structure",
+   "caption": "Link structure between the towers",
+   "daysAgo": 9,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by Biswarup Ganguly, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "sahyadri-riverside.webp",
+   "stage": "exterior",
+   "caption": "Upper floors with safety netting",
+   "daysAgo": 2,
+   "shared": true,
+   "credit": "Sample photo by FlyingBlock, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "skyline": [
+  {
+   "file": "skyline-facade.webp",
+   "stage": "design",
+   "caption": "Reference for the glass façade",
+   "daysAgo": 160,
+   "shared": true,
+   "credit": "Sample photo by Aniruddhabo, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-pit.webp",
+   "stage": "foundation",
+   "caption": "Excavation and basement works",
+   "daysAgo": 112,
+   "shared": true,
+   "credit": "Sample photo by Whiteghost.ink, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-frame-1.webp",
+   "stage": "structure",
+   "caption": "Concrete frame reaches the fourth level",
+   "daysAgo": 58,
+   "shared": true,
+   "credit": "Sample photo by Rossographer, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-frame-2.webp",
+   "stage": "structure",
+   "caption": "Scaffolding up on the road side",
+   "daysAgo": 41,
+   "shared": true,
+   "credit": "Sample photo by Rossographer, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-frame-3.webp",
+   "stage": "structure",
+   "caption": "Frame complete on the east wing",
+   "daysAgo": 24,
+   "shared": true,
+   "credit": "Sample photo by Rossographer, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-frame-4.webp",
+   "stage": "structure",
+   "caption": "Frame topped out, façade brackets started",
+   "daysAgo": 4,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by Rossographer, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "skyline-drywall.webp",
+   "stage": "interior",
+   "caption": "Partition mock-up materials",
+   "daysAgo": 12,
+   "shared": false,
+   "credit": "Sample photo by Timothyjosephwood, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "metro": [
+  {
+   "file": "metro-reference.webp",
+   "stage": "design",
+   "caption": "Reference for the river crossing",
+   "daysAgo": 270,
+   "shared": true,
+   "credit": "Sample photo by DesiBoy101, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-road.webp",
+   "stage": "before",
+   "caption": "Corridor before barricading",
+   "daysAgo": 262,
+   "shared": true,
+   "credit": "Sample photo by DesiBoy101, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-pier-1.webp",
+   "stage": "structure",
+   "caption": "First guide beams on the piers",
+   "daysAgo": 170,
+   "shared": true,
+   "credit": "Sample photo by Karthik Nadar, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-pier-2.webp",
+   "stage": "structure",
+   "caption": "Pier cap staging",
+   "daysAgo": 128,
+   "shared": false,
+   "credit": "Sample photo by Karthik Nadar, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-pier-3.webp",
+   "stage": "structure",
+   "caption": "Beam launch between piers",
+   "daysAgo": 84,
+   "shared": true,
+   "credit": "Sample photo by Karthik Nadar, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-deck-1.webp",
+   "stage": "structure",
+   "caption": "Deck segments with safety netting",
+   "daysAgo": 37,
+   "shared": true,
+   "credit": "Sample photo by DesiBoy101, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-deck-2.webp",
+   "stage": "structure",
+   "caption": "Deck seen from the service road",
+   "daysAgo": 15,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by DesiBoy101, CC BY 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "metro-deck-3.webp",
+   "stage": "structure",
+   "caption": "Pier reinforcement at the junction",
+   "daysAgo": 3,
+   "shared": true,
+   "credit": "Sample photo by DesiBoy101, CC BY 4.0, via Wikimedia Commons"
+  }
+ ],
+ "mall": [
+  {
+   "file": "mall-entrance.webp",
+   "stage": "design",
+   "caption": "Reference for the main entrance",
+   "daysAgo": 30,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by Phinehaz, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "mall-exterior.webp",
+   "stage": "design",
+   "caption": "Reference for the curved façade",
+   "daysAgo": 29,
+   "shared": true,
+   "credit": "Sample photo by JoshuaReen, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "mall-atrium.webp",
+   "stage": "design",
+   "caption": "Reference for the food court atrium",
+   "daysAgo": 28,
+   "shared": true,
+   "credit": "Sample photo by Vadelmavene, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "mall-rotunda.webp",
+   "stage": "design",
+   "caption": "Reference for the central void and escalators",
+   "daysAgo": 28,
+   "shared": true,
+   "credit": "Sample photo by Guilhem Vellut, CC BY 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "mall-plot.webp",
+   "stage": "before",
+   "caption": "Plot levelled and compacted",
+   "daysAgo": 6,
+   "shared": true,
+   "credit": "Sample photo by John Hewat, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "villas": [
+  {
+   "file": "villas-aerial.webp",
+   "stage": "before",
+   "caption": "Setting-out and first walls from above",
+   "daysAgo": 600,
+   "shared": true,
+   "credit": "Sample photo by Jeff Attaway, CC BY 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-basement.webp",
+   "stage": "foundation",
+   "caption": "Basement walls cast",
+   "daysAgo": 545,
+   "shared": true,
+   "credit": "Sample photo by Donkeyshot, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-site.webp",
+   "stage": "structure",
+   "caption": "Block and mesh delivery",
+   "daysAgo": 480,
+   "shared": false,
+   "credit": "Sample photo by Игоревич, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-shell.webp",
+   "stage": "structure",
+   "caption": "Blockwork shell of villa 3",
+   "daysAgo": 410,
+   "shared": true,
+   "credit": "Sample photo by Lionel Allorge, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-finished-2.webp",
+   "stage": "completed",
+   "caption": "Villa 7 after handover",
+   "daysAgo": 186,
+   "shared": true,
+   "credit": "Sample photo by Tumi-1983, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-kitchen.webp",
+   "stage": "interior",
+   "caption": "Kitchen of the show villa",
+   "daysAgo": 205,
+   "shared": true,
+   "credit": "Sample photo by Gnangarra, CC BY 2.5 au, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-living.webp",
+   "stage": "interior",
+   "caption": "Living room of the show villa",
+   "daysAgo": 204,
+   "shared": true,
+   "credit": "Sample photo by Ben Garratt, CC0, via Wikimedia Commons"
+  },
+  {
+   "file": "villas-finished.webp",
+   "stage": "completed",
+   "caption": "Villa 1, garden side",
+   "daysAgo": 180,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by Kevytbetoni, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "warehouse": [
+  {
+   "file": "warehouse-design.webp",
+   "stage": "design",
+   "caption": "Reference for the insulated wall panels",
+   "daysAgo": 150,
+   "shared": true,
+   "credit": "Sample photo by Albertusphotoanddesign, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "file": "warehouse-ground.webp",
+   "stage": "before",
+   "caption": "Access road and ground improvement",
+   "daysAgo": 118,
+   "shared": true,
+   "credit": "Sample photo by Craig Wallace, CC BY-SA 2.0, via Wikimedia Commons"
+  },
+  {
+   "file": "warehouse-foundation.webp",
+   "stage": "foundation",
+   "caption": "Pad foundation pour",
+   "daysAgo": 88,
+   "shared": true,
+   "credit": "Sample photo by City of Greenville, North Carolina, Public domain, via Wikimedia Commons"
+  },
+  {
+   "file": "warehouse-steel.webp",
+   "stage": "structure",
+   "caption": "Portal frame erected",
+   "daysAgo": 16,
+   "shared": true,
+   "cover": true,
+   "credit": "Sample photo by Wikideas1, CC0, via Wikimedia Commons"
+  },
+  {
+   "file": "warehouse-slab.webp",
+   "stage": "interior",
+   "caption": "Power floating the floor slab",
+   "daysAgo": 5,
+   "shared": true,
+   "credit": "Sample photo by Jamain, CC BY-SA 3.0, via Wikimedia Commons"
+  },
+  {
+   "file": "warehouse-racking.webp",
+   "stage": "design",
+   "caption": "Reference for the racking layout",
+   "daysAgo": 149,
+   "shared": true,
+   "credit": "Sample photo by Axisadman, CC BY-SA 3.0, via Wikimedia Commons"
+  }
+ ]
+}

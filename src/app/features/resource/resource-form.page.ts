@@ -26,7 +26,7 @@ import { applyServerErrors } from '../../shared/validators/validators';
       <footer><button type="button" class="btn" (click)="leave()">Cancel</button><button class="btn primary" [disabled]="saving">{{ saving ? 'Saving…' : id ? 'Save changes' : 'Create ' + config.singular.toLowerCase() }}</button></footer>
     </form>
   </div>`,
-  styles: ['.wrap{max-width:1120px}footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface);border-radius:0 0 8px 8px;z-index:2}.alert{background:var(--bad-soft);color:var(--bad);padding:10px 14px;border-radius:var(--radius);margin-bottom:18px}'],
+  styles: ['.wrap{max-width:1120px}footer{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:var(--tabbar);background:var(--surface);border-radius:0 0 8px 8px;z-index:2}.alert{background:var(--bad-soft);color:var(--bad);padding:10px 14px;border-radius:var(--radius);margin-bottom:18px}'],
 })
 export class ResourceFormPage implements OnInit, HasUnsavedChanges {
   readonly config: ResourceConfig = this.route.snapshot.data['config'];

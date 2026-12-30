@@ -5,6 +5,8 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "preview": "node scripts/preview.js",
+    "start:phone": "ng serve --host 0.0.0.0",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false --browsers=ChromeHeadless",
@@ -13,6 +15,7 @@
     "seed": "npm --prefix server run seed"
   },
   "private": true,
+  "engines": { "node": "24.x" },
   "dependencies": {
     "@angular/animations": "^14.2.0",
     "@angular/cdk": "^14.2.7",
@@ -24,7 +27,8 @@
     "@angular/platform-browser": "^14.2.0",
     "@angular/platform-browser-dynamic": "^14.2.0",
     "@angular/router": "^14.2.0",
-    "@fontsource/ibm-plex-sans": "^4.5.13",
+    "@angular/service-worker": "^14.3.0",
+    "@fontsource/inter": "^4.5.15",
     "bootstrap": "^5.2.3",
     "chart.js": "^3.9.1",
     "material-icons": "^1.13.12",

@@ -31,6 +31,7 @@ services:
       mongo: { condition: service_healthy }
     environment:
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/${MONGO_DB:-buildwise}?replicaSet=rs0}
+      API_DOCS: ${API_DOCS:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       RELEASE: ${RELEASE:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}

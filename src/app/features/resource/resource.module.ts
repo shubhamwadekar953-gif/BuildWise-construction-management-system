@@ -16,8 +16,8 @@ export function resourceRoutes(config: ResourceConfig, listPath = ''): Routes {
   const data = (action: string, crumb?: string) => ({ config, permission: `${subject}:${action}`, crumb });
   return [
     { path: listPath, pathMatch: 'full', component: ResourceListPage, data: data('read') },
-    ...(config.noCreate ? [] : [{ path: 'new', component: ResourceFormPage, canActivate: [AuthGuard], canDeactivate: [UnsavedChangesGuard], data: data('create', `New ${config.singular.toLowerCase()}`) }]),
-    ...(config.noEdit ? [] : [{ path: ':id/edit', component: ResourceFormPage, canActivate: [AuthGuard], canDeactivate: [UnsavedChangesGuard], data: data('update', 'Edit') }]),
+    ...(config.noCreate ? [{ path: 'new', redirectTo: listPath, pathMatch: 'full' as const }] : [{ path: 'new', component: ResourceFormPage, canActivate: [AuthGuard], canDeactivate: [UnsavedChangesGuard], data: data('create', `New ${config.singular.toLowerCase()}`) }]),
+    ...(config.noEdit ? [{ path: ':id/edit', redirectTo: ':id', pathMatch: 'full' as const }] : [{ path: ':id/edit', component: ResourceFormPage, canActivate: [AuthGuard], canDeactivate: [UnsavedChangesGuard], data: data('update', 'Edit') }]),
     { path: ':id', component: ResourceDetailPage, data: data('read', config.singular) },
   ];
 }

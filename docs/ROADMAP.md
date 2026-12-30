@@ -9,9 +9,10 @@
 | 3. Supply and finance | Materials, stock, orders, equipment, budgets, invoices, payments, tenders | Built |
 | 4. Compliance and service | Documents, drawings, quality, safety, complaints, support | Built |
 | 5. Collaboration and analysis | Dashboards, reports, insights, approvals, notifications, chat, calendar | Built |
-| 6. Deployment | Container files, CI, installation, health checks, backups | Prepared. The containers have not run yet: install [staging](DEPLOYMENT.md) next |
-| 7. Pilot | One real project, real volumes, load test, backup and restore drill | Next |
-| 8. Extensions | See below | Later |
+| 6. Photos and mobile | Project galleries, before and now, installable app for phones | Built. Not yet tried on real phones |
+| 7. Deployment | Container files, CI, installation, health checks, backups | Prepared. The containers have not run yet: install [staging](DEPLOYMENT.md) next |
+| 8. Pilot | One real project, real volumes, load test, backup and restore drill | Next |
+| 9. Extensions | See below | Later |
 
 The brief names 1,000+ components as a long-term target. The application has far fewer, on purpose: shared engines replace copied screens. Growth should come from new business functions.
 
@@ -62,7 +63,9 @@ These are statistics on your own records, and each result shows its basis. They 
 | --- | --- |
 | Progress from site photos | Needs thousands of labelled photos and fixed camera positions |
 | Learned cost and delay models | Needs dozens of completed projects to beat the current formulas |
-| Offline mobile app | Needs conflict handling, best designed after the pilot |
+| Working offline | The app opens without a connection, but saving needs conflict handling, best designed after the pilot |
+| Google Play and App Store | Needs a public HTTPS address, store accounts and signing keys. Google Play can wrap the installed app; Apple usually expects more than a wrapped website |
+| Push notifications on the phone | Needs a push service and consent. Alerts now appear while the app is open, and by e-mail |
 | BIM viewer | Large effort. Useful only if your designers deliver models |
 
 ## Technical follow-ups

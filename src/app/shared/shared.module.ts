@@ -13,7 +13,10 @@ import { ChartComponent } from './components/chart.component';
 import { ConfirmDialogComponent } from './components/dialogs';
 import { FileUploadComponent } from './components/file-upload.component';
 import { DynamicFormComponent, FormFieldComponent, LineItemsComponent } from './components/form.components';
-import { AttachmentsComponent, CommentsComponent, HistoryComponent, VersionsComponent } from './components/record.components';
+import { CompareComponent, GalleryComponent, LightboxComponent, PhotoUploadDialog } from './components/gallery.components';
+import { ListInsightComponent, RecordCardsComponent } from './components/list.components';
+import { CoverComponent, PhotoComponent, ProjectCardComponent } from './components/photo.components';
+import { AttachmentsComponent, CommentsComponent, HistoryComponent, TrailComponent, VersionsComponent } from './components/record.components';
 import { RefSelectComponent } from './components/ref-select.component';
 import { CellPipe, TableComponent } from './components/table.component';
 import { AutofocusDirective, CanDirective } from './directives/directives';
@@ -22,6 +25,7 @@ import { AgoPipe, DayPipe, FileSizePipe, HumanizePipe, MoneyPipe, RefLabelPipe }
 const DECLARATIONS = [
   AvatarComponent, EmptyComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, PaginatorComponent, PanelComponent, ProgressComponent, SkeletonComponent, StatComponent, StatStripComponent, StatusComponent,
   ChartComponent, ConfirmDialogComponent, FileUploadComponent, DynamicFormComponent, FormFieldComponent, LineItemsComponent, AttachmentsComponent, CommentsComponent, HistoryComponent, VersionsComponent, RefSelectComponent, TableComponent,
+  CompareComponent, CoverComponent, GalleryComponent, LightboxComponent, ListInsightComponent, PhotoComponent, PhotoUploadDialog, ProjectCardComponent, RecordCardsComponent, TrailComponent,
   AutofocusDirective, CanDirective, AgoPipe, CellPipe, DayPipe, FileSizePipe, HumanizePipe, MoneyPipe, RefLabelPipe,
 ];
 const MODULES = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, DragDropModule, MatAutocompleteModule, MatDialogModule, MatMenuModule, MatProgressBarModule, MatTooltipModule];

@@ -28,8 +28,9 @@ export class ApiService {
   stats(resource: string, query?: Query): Observable<Stats> { return this.get<Stats>(`${resource}/stats`, query); }
   transition(resource: string, id: string, name: string, body: Rec = {}): Observable<Rec> { return this.post(`${resource}/${id}/transitions/${name}`, body); }
 
-  upload(file: File, path = 'files'): Observable<Rec> {
+  upload(file: File, path = 'files', fields: Record<string, string> = {}): Observable<Rec> {
     const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
     form.append('file', file);
     return this.http.post<Rec>(this.url(path), form);
   }

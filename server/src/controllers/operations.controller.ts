@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { isSuperset } from '../constants/permissions';
-import { resourceByKey, resources } from '../resources/registry';
+import { resourceByKey } from '../resources/registry';
 import { Attendance, Employee, Labour, Notification, Role, ScheduleActivity, Site } from '../models';
 import { assertCan, assertProjectAccess, can, subjectOf } from '../services/access.service';
 import * as analytics from '../services/analytics.service';
@@ -11,8 +11,11 @@ import { databaseReady, inTransaction } from '../config/database';
 import { parseFormat, sendReport } from '../services/export.service';
 import * as files from '../services/file.service';
 import { receiveOrder } from '../services/inventory.service';
-import { get, labelOf, list, load, lookup } from '../services/resource.service';
+import { labelOf, list, load, lookup } from '../services/resource.service';
 import { criticalPath } from '../services/schedule.service';
+import { approvalQueue } from '../services/approval.service';
+import { previewOf } from '../services/photo.service';
+import { sendImage } from './photo.controller';
 import { emitChange } from '../sockets/hub';
 import { badRequest, notFound } from '../utils/errors';
 import { asyncHandler, idOf, utcDay } from '../utils/helpers';
@@ -24,7 +27,6 @@ const dateParam = (v: unknown): Date | undefined => {
   if (Number.isNaN(d.getTime())) throw badRequest('Invalid date');
   return d;
 };
-const PENDING = ['pending_approval', 'submitted', 'under_review'];
 const SEARCHABLE = ['projects', 'tasks', 'clients', 'suppliers', 'contractors', 'materials', 'invoices', 'purchases', 'documents', 'drawings', 'employees', 'equipment'];
 
 export const operations = {
@@ -50,20 +52,7 @@ export const operations = {
     res.json(groups.flat());
   }),
 
-  approvals: asyncHandler(async (req, res) => {
-    const groups = await Promise.all(resources
-      .filter((d) => d.transitions?.some((t) => t.permission === 'approve' && t.from.some((f) => PENDING.includes(f))) && can(req.actor, `${subjectOf(d)}:approve`))
-      .map(async (def) => {
-        const states = [...new Set(def.transitions!.filter((t) => t.permission === 'approve').flatMap((t) => t.from).filter((f) => PENDING.includes(f)))];
-        const { items } = await list(def, req.actor, { status: states.join(','), pageSize: 50 });
-        const detailed = await Promise.all(items.map((i) => get(def, req.actor, idOf(i))));
-        return detailed.filter((i) => i.availableTransitions.length).map((i) => ({
-          resource: def.key, type: def.label, id: i._id, label: labelOf(def, i), project: i.project?.name, amount: def.sumField ? i[def.sumField] : null, status: i.status,
-          submittedAt: i.workflowLog?.at(-1)?.at ?? i.updatedAt, submittedBy: i.workflowLog?.at(-1)?.byName, transitions: i.availableTransitions,
-        }));
-      }));
-    res.json(groups.flat().sort((a, b) => new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime()));
-  }),
+  approvals: asyncHandler(async (req, res) => res.json(await approvalQueue(req.actor))),
 
   /* Purchasing */
   receive: asyncHandler(async (req, res) => {
@@ -160,6 +149,11 @@ export const operations = {
     res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`);
     stream.on('error', () => res.destroy());
     stream.pipe(res);
+  }),
+  preview: asyncHandler(async (req, res) => {
+    const { file, stream } = await files.openFile(req.actor, req.params['id']!);
+    if (!String(file.mime).startsWith('image/')) { stream.destroy(); throw notFound('This file has no preview'); }
+    sendImage(res, await previewOf(stream));
   }),
   removeFile: asyncHandler(async (req, res) => { await files.removeAttachment(req.actor, req.params['id']!); res.status(204).end(); }),
 
