@@ -1,10 +1,8 @@
 import { Component } from '@angular/core';
+import { ThemeService } from './core/services/ui.services';
 
-@Component({
-  selector: 'app-root',
-  templateUrl: './app.component.html',
-  styleUrls: ['./app.component.scss']
-})
+@Component({ selector: 'app-root', template: '<router-outlet></router-outlet>' })
 export class AppComponent {
-  title = 'build-wise';
+  /** Injected here so that the saved theme applies before the first screen. */
+  constructor(readonly theme: ThemeService) {}
 }

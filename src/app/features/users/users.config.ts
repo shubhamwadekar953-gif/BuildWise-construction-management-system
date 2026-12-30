@@ -1,0 +1,7 @@
+import { ResourceConfig } from '../../shared/resource-config';
+
+export const USERS: ResourceConfig = {
+  key: 'users', title: 'Users', singular: 'User', icon: 'group', titleKey: 'name', comments: false, attachments: false, description: 'People who can sign in to BuildWise',
+  columns: [{ key: 'name', label: 'Name', sub: 'email', sortable: true }, { key: 'role', label: 'Role', type: 'ref' }, { key: 'jobTitle', label: 'Job title' }, { key: 'client', label: 'Client', type: 'ref' }, { key: 'lastLoginAt', label: 'Last sign-in', type: 'datetime', sortable: true }, { key: 'isActive', label: 'Active', type: 'bool' }], filters: [{ key: 'role', label: 'Role', ref: 'roles' }, { key: 'isActive', label: 'Active', options: ['true', 'false'] }],
+  sections: [{ title: 'Account', fields: [{ key: 'name', label: 'Full name', required: true }, { key: 'email', label: 'E-mail', type: 'email', required: true }, { key: 'role', label: 'Role', type: 'ref', ref: 'roles', required: true }, { key: 'client', label: 'Client', type: 'ref', ref: 'clients', hint: 'Only for logins with a client role' }, { key: 'password', label: 'Password', type: 'password', hint: 'Required for new users. When editing, leave empty to keep the current one.' }, { key: 'jobTitle', label: 'Job title' }, { key: 'phone', label: 'Phone', type: 'phone' }, { key: 'isActive', label: 'Account is active', type: 'bool', default: true }, { key: 'emailNotifications', label: 'Receives e-mail notifications', type: 'bool', default: true }] }],
+};

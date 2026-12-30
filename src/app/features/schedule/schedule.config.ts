@@ -1,0 +1,7 @@
+import { projectColumn, projectField, projectFilter, ResourceConfig } from '../../shared/resource-config';
+
+export const SCHEDULE: ResourceConfig = {
+  key: 'schedule', title: 'Planning and schedule', singular: 'Activity', icon: 'view_timeline', titleKey: 'name', views: [{ label: 'Timeline', link: '/schedule/timeline', icon: 'view_timeline' }], dateFilter: 'Start',
+  columns: [{ key: 'name', label: 'Activity', sub: 'wbs', sortable: true }, projectColumn, { key: 'assignee', label: 'Owner', type: 'ref' }, { key: 'startDate', label: 'Start', type: 'date', sortable: true }, { key: 'endDate', label: 'Finish', type: 'date', sortable: true }, { key: 'progress', label: 'Progress', type: 'progress' }], filters: [projectFilter],
+  sections: [{ title: 'Activity', fields: [{ key: 'name', label: 'Activity name', required: true, wide: true }, projectField, { key: 'wbs', label: 'WBS number', placeholder: '1.2' }, { key: 'startDate', label: 'Start', type: 'date', required: true }, { key: 'endDate', label: 'Finish', type: 'date', required: true }, { key: 'progress', label: 'Progress %', type: 'percent' }, { key: 'assignee', label: 'Owner', type: 'ref', ref: 'users' }, { key: 'plannedCost', label: 'Planned cost', type: 'money' }, { key: 'isMilestone', label: 'This is a milestone', type: 'bool' }, { key: 'dependencies', label: 'Starts after', type: 'multiref', ref: 'schedule', refBy: { project: 'project' }, wide: true, hint: 'Activities that must finish first' }] }],
+};

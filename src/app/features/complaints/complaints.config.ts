@@ -1,0 +1,7 @@
+import { PRIORITIES, projectColumn, projectField, projectFilter, ResourceConfig, statusColumn } from '../../shared/resource-config';
+
+export const COMPLAINTS: ResourceConfig = {
+  key: 'complaints', title: 'Complaints', singular: 'Complaint', icon: 'report', titleKey: 'subject',
+  columns: [{ key: 'subject', label: 'Complaint', sub: 'code', sortable: true }, projectColumn, { key: 'client', label: 'Client', type: 'ref' }, { key: 'category', label: 'Category', type: 'enum' }, { key: 'priority', label: 'Priority', type: 'status' }, { key: 'createdAt', label: 'Raised', type: 'date', sortable: true }, statusColumn], filters: [projectFilter, { key: 'category', label: 'Category', options: ['quality', 'delay', 'billing', 'safety', 'communication', 'other'] }],
+  sections: [{ title: 'Complaint', fields: [{ key: 'subject', label: 'Subject', required: true, wide: true }, projectField, { key: 'category', label: 'Category', type: 'select', options: ['quality', 'delay', 'billing', 'safety', 'communication', 'other'], default: 'quality' }, { key: 'priority', label: 'Priority', type: 'select', options: PRIORITIES, default: 'medium' }, { key: 'assignee', label: 'Assigned to', type: 'ref', ref: 'users', permission: 'complaints:update' }, { key: 'description', label: 'Description', type: 'textarea', required: true }] }], derived: [{ key: 'client', label: 'Client', type: 'ref', ref: 'clients' }, { key: 'resolution', label: 'Resolution', type: 'textarea' }, { key: 'resolvedAt', label: 'Resolved', type: 'datetime' }],
+};

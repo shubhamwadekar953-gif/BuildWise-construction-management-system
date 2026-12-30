@@ -29,13 +29,27 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
-/.angular/cache
+/.angular
 .sass-cache/
 /connect.lock
 /coverage
 /libpeerconnection.log
 testem.log
 /typings
+
+# Secrets and local configuration: only the examples belong in Git
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs, uploads and database backups
+*.log
+/backups
+*.archive.gz
 
 # System files
 .DS_Store

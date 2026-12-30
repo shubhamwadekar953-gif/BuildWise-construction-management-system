@@ -1,0 +1,3 @@
+import { Component } from '@angular/core';
+@Component({ template: `<section class="card"><app-empty icon="lock" title="You do not have access to this page" text="Ask your company administrator if you need it for your work."><a class="btn primary" routerLink="/dashboard">Go to dashboard</a></app-empty></section>` }) export class ForbiddenPage {}
+@Component({ template: `<section class="card"><app-empty icon="explore_off" title="This page does not exist" text="The link may be old or mistyped."><a class="btn primary" routerLink="/dashboard">Go to dashboard</a></app-empty></section>` }) export class NotFoundPage {}

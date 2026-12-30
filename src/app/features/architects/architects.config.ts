@@ -1,0 +1,7 @@
+import { ResourceConfig, statusColumn } from '../../shared/resource-config';
+
+export const ARCHITECTS: ResourceConfig = {
+  key: 'architects', title: 'Architects', singular: 'Architect', icon: 'architecture', titleKey: 'name',
+  columns: [{ key: 'name', label: 'Architect', sub: 'firm', sortable: true }, { key: 'specialization', label: 'Specialization', type: 'enum' }, { key: 'licenseNumber', label: 'Registration' }, { key: 'licenseExpiry', label: 'Expires', type: 'date', sortable: true }, { key: 'projects', label: 'Projects', type: 'ref' }, statusColumn], filters: [{ key: 'specialization', label: 'Specialization', options: ['building', 'interior', 'landscape', 'urban', 'conservation'] }],
+  sections: [{ title: 'Architect', fields: [{ key: 'name', label: 'Full name', required: true }, { key: 'firm', label: 'Firm' }, { key: 'specialization', label: 'Specialization', type: 'select', options: ['building', 'interior', 'landscape', 'urban', 'conservation'], default: 'building' }, { key: 'email', label: 'E-mail', type: 'email' }, { key: 'phone', label: 'Phone', type: 'phone' }, { key: 'licenseNumber', label: 'Registration number' }, { key: 'licenseExpiry', label: 'Registration expiry', type: 'date' }, { key: 'user', label: 'BuildWise login', type: 'ref', ref: 'users' }, { key: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'], default: 'active', required: true }, { key: 'projects', label: 'Projects', type: 'multiref', ref: 'projects', wide: true }, { key: 'notes', label: 'Notes', type: 'textarea' }] }],
+};

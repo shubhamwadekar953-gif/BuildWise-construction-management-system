@@ -1,0 +1,7 @@
+import { projectColumn, projectField, projectFilter, ResourceConfig, statusColumn } from '../../shared/resource-config';
+
+export const DRAWINGS: ResourceConfig = {
+  key: 'drawings', title: 'Drawings and blueprints', singular: 'Drawing', icon: 'draw', titleKey: 'title', versions: true, createLabel: 'Add drawing', description: 'Only approved revisions should be used for construction',
+  columns: [{ key: 'drawingNumber', label: 'Number', sub: 'title', sortable: true }, projectColumn, { key: 'discipline', label: 'Discipline', type: 'enum' }, { key: 'revision', label: 'Revision' }, { key: 'updatedAt', label: 'Updated', type: 'date', sortable: true }, statusColumn], filters: [projectFilter, { key: 'discipline', label: 'Discipline', options: ['architectural', 'structural', 'electrical', 'plumbing', 'mechanical', 'landscape'] }],
+  sections: [{ title: 'Drawing', fields: [{ key: 'drawingNumber', label: 'Drawing number', required: true }, { key: 'title', label: 'Title', required: true }, projectField, { key: 'discipline', label: 'Discipline', type: 'select', options: ['architectural', 'structural', 'electrical', 'plumbing', 'mechanical', 'landscape'], default: 'architectural' }, { key: 'revision', label: 'Revision', required: true, default: 'R0', createOnly: true }, { key: 'scale', label: 'Scale', placeholder: '1:100' }, { key: 'notes', label: 'Notes', type: 'textarea' }, { key: 'file', label: 'File', type: 'file', required: true, createOnly: true }] }],
+};
