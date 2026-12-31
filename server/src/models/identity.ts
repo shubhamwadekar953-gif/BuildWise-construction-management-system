@@ -51,7 +51,7 @@ export const User = tenantModel(
     resetTokenHash: { type: String, select: false },
     resetTokenExpires: { type: Date, select: false },
   },
-  { setup: (s) => { s.index({ email: 1 }, { unique: true, partialFilterExpression: { isDeleted: false } }); s.index({ resetTokenHash: 1 }, { sparse: true }); } },
+  { sorts: [{ name: 1 }], setup: (s) => { s.index({ email: 1 }, { unique: true, partialFilterExpression: { isDeleted: false } }); s.index({ resetTokenHash: 1 }, { sparse: true }); } },
 );
 
 export const RefreshToken = defineModel(

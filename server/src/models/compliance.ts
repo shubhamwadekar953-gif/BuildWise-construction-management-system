@@ -24,7 +24,7 @@ export const QualityInspection = tenantModel('QualityInspection', {
   score: { type: Number, min: 0, max: 100 }, findings: text(),
   status: { type: String, enum: ['scheduled', 'passed', 'failed', 'closed'], default: 'scheduled' },
 }, {
-  indexes: [{ scheduledDate: 1 }],
+  sorts: [{ scheduledDate: -1 }],
   setup: (s) => s.pre('validate', function (this: any) {
     const rated = (this.checklist ?? []).filter((c: any) => c.result === 'pass' || c.result === 'fail');
     this.score = rated.length ? Math.round((rated.filter((c: any) => c.result === 'pass').length / rated.length) * 100) : undefined;
@@ -36,7 +36,7 @@ export const SafetyIncident = tenantModel('SafetyIncident', {
   project: ref('Project', { required: true }), site: ref('Site'), occurredAt: { type: Date, required: true }, description: text({ required: true }),
   peopleAffected: { type: Number, min: 0, default: 0 }, lostDays: { type: Number, min: 0, default: 0 }, assignee: ref('User'), dueDate: Date, rootCause: text(), correctiveAction: text(),
   status: { type: String, enum: ['open', 'investigating', 'closed'], default: 'open' },
-}, { indexes: [{ occurredAt: -1 }] });
+}, { sorts: [{ occurredAt: -1 }] });
 
 export const Complaint = tenantModel('Complaint', {
   subject: reqText(), project: ref('Project', { required: true }), client: ref('Client'), category: oneOf(['quality', 'delay', 'billing', 'safety', 'communication', 'other'], 'quality'),

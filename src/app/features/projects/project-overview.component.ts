@@ -24,7 +24,7 @@ export class ProjectRecordsComponent implements OnChanges {
   get query(): Rec { return { project: this.project, ...this.filter }; }
   get canAdd(): boolean { return this.add && this.auth.can(`${this.permission || this.resource}:create`); }
   ngOnChanges(): void { const key = `${this.resource}|${this.project}`; if (key !== this.key && this.auth.can(`${this.permission || this.resource}:read`)) { this.key = key; this.load(); } }
-  load(): void { this.failed = false; this.api.list(this.resource, { ...this.query, pageSize: this.size }).subscribe({ next: (p) => { this.rows = p.items; this.total = p.total; this.cdr.markForCheck(); }, error: () => { this.failed = true; this.cdr.markForCheck(); } }); }
+  load(): void { this.failed = false; this.api.watchList(this.resource, { ...this.query, pageSize: this.size }).subscribe({ next: (p) => { this.rows = p.items; this.total = p.total; this.cdr.markForCheck(); }, error: () => { this.failed = true; this.cdr.markForCheck(); } }); }
 }
 
 /** Budget, actual and committed cost with the split by category. */
@@ -38,7 +38,7 @@ export class ProjectCostsComponent implements OnChanges {
   constructor(private api: ApiService, private auth: AuthService, private cdr: ChangeDetectorRef) {}
   ngOnChanges(): void {
     if (!this.auth.can('budgets:read')) return;
-    this.api.get(`projects/${this.project}/financials`).pipe(catchError(() => of(null))).subscribe((c) => {
+    this.api.watch(`projects/${this.project}/financials`).pipe(catchError(() => of(null))).subscribe((c) => {
       this.cost = c; const rows: [string, Rec][] = Object.entries(c?.byCategory ?? {});
       this.labels = rows.map(([k]) => humanize(k)); this.series = [{ label: 'Budget', data: rows.map(([, v]) => v.budget) }, { label: 'Actual', data: rows.map(([, v]) => v.actual) }]; this.cdr.markForCheck();
     });
@@ -59,7 +59,7 @@ export class ProjectPlanComponent implements OnChanges {
   @Input() project = ''; bars: Bar[] | null = null; now: number | null = null;
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
   ngOnChanges(): void {
-    this.api.list('schedule', { project: this.project, sort: 'startDate', pageSize: 50 }).pipe(catchError(() => of({ items: [] as Rec[] }))).subscribe((p) => {
+    this.api.watchList('schedule', { project: this.project, sort: 'startDate', pageSize: 50 }).pipe(catchError(() => of({ items: [] as Rec[] }))).subscribe((p) => {
       const t = (v: string) => Date.parse(v.slice(0, 10)); const rows = p.items; const today = Date.now();
       const from = Math.min(...rows.map((r) => t(r.startDate))); const span = Math.max(1, Math.max(...rows.map((r) => t(r.endDate) + 86_400_000)) - from);
       const day = (v: string) => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });

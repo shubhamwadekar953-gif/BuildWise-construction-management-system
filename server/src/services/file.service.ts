@@ -9,7 +9,7 @@ import { DAY, idOf } from '../utils/helpers';
 import { assertCan, subjectOf } from './access.service';
 import { audit } from './audit.service';
 import { labelOf, load } from './resource.service';
-import { storage } from './storage.service';
+import { copyKey, storage } from './storage.service';
 
 const starts = (...bytes: number[]) => (b: Buffer) => bytes.every((x, i) => b[i] === x);
 const zip = starts(0x50, 0x4b);
@@ -50,7 +50,7 @@ export async function removeAbandonedUploads(now = new Date()): Promise<number> 
   const filter = { recordId: null, resource: null, createdAt: { $lt: new Date(now.getTime() - 2 * DAY) } } as any;
   let removed = 0;
   // Deleting with the same condition keeps a file that is being attached at this moment.
-  for (let file: any; (file = await FileAsset.findOneAndDelete(filter).select('+storageKey').lean()); removed++) await storage.remove(file.storageKey);
+  for (let file: any; (file = await FileAsset.findOneAndDelete(filter).select('+storageKey').lean()); removed++) await Promise.all([file.storageKey, copyKey(file.storageKey, 'preview')].map((k) => storage.remove(k)));
   return removed;
 }
 
@@ -85,6 +85,7 @@ export async function attach(actor: Actor, resource: string, recordId: string, f
   return { ...asset, resource, recordId };
 }
 
+/** Checks access first; the content is only read when `open` is called. */
 export async function openFile(actor: Actor, id: string) {
   const file: any = await FileAsset.findOne({ _id: id, company: actor.companyId } as any).select('+storageKey').lean();
   if (!file) throw notFound('File not found');
@@ -92,7 +93,7 @@ export async function openFile(actor: Actor, id: string) {
     assertClientMayUse(actor, file.resource, ['documents']);
     await parent(actor, file.resource, idOf(file.recordId), 'read');
   } else if (idOf(file.uploadedBy) !== actor.userId) throw notFound('File not found');
-  return { file, stream: await storage.get(file.storageKey).catch(() => { throw notFound('The stored file is missing'); }) };
+  return { file, open: () => storage.get(file.storageKey).catch(() => { throw notFound('The stored file is missing'); }) };
 }
 
 export async function removeAttachment(actor: Actor, id: string): Promise<void> {
@@ -103,7 +104,7 @@ export async function removeAttachment(actor: Actor, id: string): Promise<void> 
   else await parent(actor, file.resource, idOf(file.recordId), 'read');
   await FileAsset.deleteOne({ _id: file._id });
   await audit(actor, 'detach', file.resource, { _id: file.recordId }, { note: file.name });
-  await storage.remove(file.storageKey);
+  await Promise.all([file.storageKey, copyKey(file.storageKey, 'preview')].map((k) => storage.remove(k)));
 }
 
 /** Adds a revision to a document or drawing. A revised drawing must be reviewed again. */

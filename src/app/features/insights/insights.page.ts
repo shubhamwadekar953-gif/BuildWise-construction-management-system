@@ -20,6 +20,6 @@ export class InsightsPage implements OnInit {
   data: Rec = null; error = ''; result: Rec = null; busy = false; type = 'residential'; area: number | null = null; contingency = 10; readonly types = ['residential', 'commercial', 'industrial', 'infrastructure', 'renovation']; readonly canBuy = this.auth.can('purchases:create'); readonly canEstimate = this.auth.can('budgets:read');
   constructor(private api: ApiService, private auth: AuthService, private cdr: ChangeDetectorRef) {}
   ngOnInit(): void { this.load(); }
-  load(): void { this.error = ''; this.api.get('insights').subscribe({ next: (d) => { this.data = d; this.cdr.markForCheck(); }, error: (e: ApiError) => { this.error = e.message; this.cdr.markForCheck(); } }); }
+  load(): void { this.error = ''; this.api.watch('insights').subscribe({ next: (d) => { this.data = d; this.cdr.markForCheck(); }, error: (e: ApiError) => { this.error = e.message; this.cdr.markForCheck(); } }); }
   estimate(): void { this.busy = true; this.api.post('insights/cost-estimate', { type: this.type, builtUpArea: +this.area!, contingencyPercent: +this.contingency || 0 }).pipe(finalize(() => { this.busy = false; this.cdr.markForCheck(); })).subscribe((r) => (this.result = r)); }
 }

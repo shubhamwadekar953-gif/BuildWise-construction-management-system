@@ -5,6 +5,7 @@ import { from, Observable, throwError } from 'rxjs';
 import { catchError, finalize, switchMap } from 'rxjs/operators';
 import { ApiError } from '../models';
 import { AuthService, sessionRefused } from '../services/auth.service';
+import { DataCacheService, IN_BACKGROUND } from '../services/data-cache.service';
 import { LoadingService, ToastService } from '../services/ui.services';
 
 const isSessionCall = (url: string) => /\/auth\/(login|refresh|logout|forgot-password|reset-password)$/.test(url);
@@ -13,8 +14,24 @@ const isSessionCall = (url: string) => /\/auth\/(login|refresh|logout|forgot-pas
 export class LoadingInterceptor implements HttpInterceptor {
   constructor(private loading: LoadingService) {}
   intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (req.context.get(IN_BACKGROUND)) return next.handle(req);
     this.loading.start();
     return next.handle(req).pipe(finalize(() => this.loading.stop()));
+  }
+}
+
+/** Reading marks, sign-in and calculations change nothing that a screen remembers. */
+const changesNothing = (url: string) => /\/(auth|notifications|channels)\/|\/insights\//.test(url);
+
+/** After the person saves something, no screen may show the state from before. */
+@Injectable()
+export class ChangeInterceptor implements HttpInterceptor {
+  constructor(private cache: DataCacheService) {}
+  intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (req.method === 'GET' || changesNothing(req.url)) return next.handle(req);
+    this.cache.clear();
+    // Cleared again at the end: a list may have been loaded while the change was still on its way.
+    return next.handle(req).pipe(finalize(() => this.cache.clear()));
   }
 }
 

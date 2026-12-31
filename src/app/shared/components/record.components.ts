@@ -16,7 +16,7 @@ export class CommentsComponent implements OnChanges {
   @Input() resource = ''; @Input() id = ''; items: Rec[] = []; text = ''; busy = false; loaded = false;
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
   ngOnChanges(): void { this.load(); }
-  load(): void { this.api.get<Rec[]>(`${this.resource}/${this.id}/comments`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
+  load(): void { this.api.watch<Rec[]>(`${this.resource}/${this.id}/comments`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
   send(): void {
     if (!this.text.trim() || this.busy) return;
     this.busy = true;
@@ -34,7 +34,7 @@ export class AttachmentsComponent implements OnChanges {
   @Input() resource = ''; @Input() id = ''; @Input() canAdd = true; items: Rec[] = []; loaded = false;
   constructor(private api: ApiService, private cdr: ChangeDetectorRef, private dialogs: DialogService) {}
   ngOnChanges(): void { this.load(); }
-  load(): void { this.api.get<Rec[]>(`${this.resource}/${this.id}/attachments`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
+  load(): void { this.api.watch<Rec[]>(`${this.resource}/${this.id}/attachments`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
   get(f: Rec): void { this.api.download(`files/${f._id}`, {}, f.name).subscribe(); }
   remove(f: Rec): void { this.dialogs.confirm('Remove file?', `"${f.name}" will be deleted permanently.`, 'Remove file', true).subscribe((ok) => ok && this.api.delete(`files/${f._id}`).subscribe(() => this.load())); }
 }
@@ -50,7 +50,7 @@ export class VersionsComponent implements OnChanges {
   @Input() resource = ''; @Input() id = ''; @Input() canAdd = true; items: Rec[] = []; file: string | null = null; label = ''; note = ''; busy = false;
   constructor(private api: ApiService, private cdr: ChangeDetectorRef, private toast: ToastService) {}
   ngOnChanges(): void { this.load(); }
-  load(): void { this.api.get<Rec[]>(`${this.resource}/${this.id}/versions`).subscribe((r) => { this.items = r; this.cdr.markForCheck(); }); }
+  load(): void { this.api.watch<Rec[]>(`${this.resource}/${this.id}/versions`).subscribe((r) => { this.items = r; this.cdr.markForCheck(); }); }
   get(v: Rec): void { this.api.download(`files/${v.file._id}`, {}, v.file.name).subscribe(); }
   save(): void {
     this.busy = true;
@@ -69,7 +69,7 @@ export const VERBS: Record<string, string> = { create: 'created this', update: '
 export class HistoryComponent implements OnChanges {
   @Input() resource = ''; @Input() id = ''; @Input() version: unknown; items: Rec[] = []; loaded = false;
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
-  ngOnChanges(): void { this.api.get<Rec[]>(`${this.resource}/${this.id}/history`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
+  ngOnChanges(): void { this.api.watch<Rec[]>(`${this.resource}/${this.id}/history`).subscribe((r) => { this.items = r; this.loaded = true; this.cdr.markForCheck(); }); }
   verb = (a: string): string => VERBS[a] ?? a.replace(/_/g, ' ');
   show(v: Rec): string {
     if (v === null || v === undefined || v === '') return 'empty';
@@ -88,7 +88,7 @@ const DONE: Record<string, string> = { submit: 'Submitted', approve: 'Approved',
   template: `<ol><li class="good"><app-icon name="edit_note" [size]="16"></app-icon><div><b>Created</b><p class="small muted">{{ record.createdBy?.name || 'System' }}<br>{{ record.createdAt | day: true }}</p></div></li>
     <li *ngFor="let l of record.workflowLog" [class.bad]="bad(l.action)" [class.good]="!bad(l.action)"><app-icon [name]="bad(l.action) ? 'close' : 'check'" [size]="16"></app-icon><div><b>{{ label(l.action) }}</b><p class="small muted">{{ l.byName }}<br>{{ l.at | day: true }}</p><p *ngIf="l.note" class="small">{{ l.note }}</p></div></li>
     <li *ngIf="waiting" class="wait"><app-icon name="hourglass_empty" [size]="16"></app-icon><div><b>Waiting for approval</b><p class="small muted">Someone other than the submitter decides</p></div></li></ol>`,
-  styles: ['ol{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}li{display:flex;gap:9px;min-width:0}app-icon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--mute-soft)}.good app-icon{background:var(--good-soft);color:var(--good)}.bad app-icon{background:var(--bad-soft);color:var(--bad)}.wait app-icon{background:var(--warn-soft);color:var(--warn)}b{font-weight:600}p{overflow-wrap:anywhere}'],
+  styles: [':host{display:block}ol{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}li{display:flex;gap:9px;min-width:0}app-icon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--mute-soft)}.good app-icon{background:var(--good-soft);color:var(--good)}.bad app-icon{background:var(--bad-soft);color:var(--bad)}.wait app-icon{background:var(--warn-soft);color:var(--warn)}b{font-weight:600}p{overflow-wrap:anywhere}'],
 })
 export class TrailComponent {
   @Input() record: Rec;

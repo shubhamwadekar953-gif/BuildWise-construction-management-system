@@ -13,7 +13,7 @@ import { can, projectMatch } from './access.service';
 import { audit } from './audit.service';
 import { imageType } from './file.service';
 import { load } from './resource.service';
-import { storage } from './storage.service';
+import { copyKey, smallerCopy, storage } from './storage.service';
 
 interface PhotoInput { stage?: string; caption?: string; takenOn?: Date; shared?: boolean; cover?: true; credit?: string }
 
@@ -108,17 +108,22 @@ export async function removePhoto(actor: Actor, id: string): Promise<void> {
   const next: any = await ProjectPhoto.findOne({ project: doc.project } as any).sort({ takenOn: -1 }).select('_id').lean();
   await Project.updateOne({ _id: doc.project, coverPhoto: doc._id } as any, next ? { coverPhoto: next._id } : { $unset: { coverPhoto: 1 } }, { timestamps: false });
   await audit(actor, 'remove_photo', 'projects', { _id: doc.project }, { note: doc.caption });
-  await Promise.all([doc.imageKey, doc.thumbKey].map((k: string) => storage.remove(k).catch(() => undefined)));
+  await Promise.all([doc.imageKey, doc.thumbKey, copyKey(doc.imageKey, 'medium')].map((k: string) => storage.remove(k).catch(() => undefined)));
   emitChange(actor.companyId, idOf(doc.project), 'photos', id, 'deleted');
 }
 
-export async function openPhoto(actor: Actor, id: string, size: 'image' | 'thumb'): Promise<Readable> {
+export type PhotoSize = 'image' | 'medium' | 'thumb';
+/** Checks access first; the picture itself is only read when `open` is called. */
+export async function openPhoto(actor: Actor, id: string, size: PhotoSize): Promise<{ open: () => Promise<Readable | Buffer> }> {
   const doc = await find(actor, id, '+imageKey +thumbKey');
-  return storage.get(size === 'thumb' ? doc.thumbKey : doc.imageKey).catch(() => { throw notFound('The stored photo is missing'); });
+  const stored = (key: string) => storage.get(key).catch(() => { throw notFound('The stored photo is missing'); });
+  return { open: async () => size === 'medium' ? smallerCopy(copyKey(doc.imageKey, 'medium'), async () => (await fit(await bytes(await stored(doc.imageKey)), 1280, 76)).data) : stored(size === 'thumb' ? doc.thumbKey : doc.imageKey) };
 }
 
-export async function previewOf(stream: Readable): Promise<Buffer> {
+async function bytes(stream: Readable): Promise<Buffer> {
   const parts: Buffer[] = [];
   for await (const c of stream) parts.push(c as Buffer);
-  try { return (await fit(Buffer.concat(parts), 1000, 76)).data; } catch { throw notFound('This file has no preview'); }
+  return Buffer.concat(parts);
 }
+export const previewOf = (storageKey: string, open: () => Promise<Readable>): Promise<Readable | Buffer> =>
+  smallerCopy(copyKey(storageKey, 'preview'), async () => { const data = await bytes(await open()); try { return (await fit(data, 1000, 76)).data; } catch { throw notFound('This file has no preview'); } });

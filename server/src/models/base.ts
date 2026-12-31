@@ -65,6 +65,8 @@ export function dateOrder(schema: AnySchema, start: string, end: string, message
 
 interface Options {
   indexes?: Record<string, 1 | -1>[];
+  /** Default order of the list, when it is not the creation date. */
+  sorts?: Record<string, 1 | -1>[];
   /** Unique among non-deleted records of the same company. */
   unique?: string[][];
   setup?: (schema: AnySchema) => void;
@@ -85,10 +87,12 @@ export function tenantModel(name: string, fields: Fields, opts: Options = {}): A
     },
     { timestamps: true, optimisticConcurrency: true, minimize: false },
   );
-  schema.index({ company: 1, isDeleted: 1, createdAt: -1 });
+  // Lists sort by date and then by _id. An index that ends the same way hands over one page without reading every record.
+  schema.index({ company: 1, isDeleted: 1, createdAt: -1, _id: -1 });
   schema.index({ company: 1, code: 1 }, { unique: true, partialFilterExpression: { code: { $type: 'string' } } });
-  if (fields['project']) schema.index({ company: 1, project: 1, createdAt: -1 });
-  if (fields['status']) schema.index({ company: 1, status: 1 });
+  if (fields['project']) schema.index({ company: 1, isDeleted: 1, project: 1, createdAt: -1, _id: -1 });
+  if (fields['status']) schema.index({ company: 1, isDeleted: 1, status: 1, createdAt: -1, _id: -1 });
+  for (const s of opts.sorts ?? []) schema.index({ company: 1, isDeleted: 1, ...s, _id: -1 });
   for (const i of opts.indexes ?? []) schema.index({ company: 1, ...i });
   for (const u of opts.unique ?? []) {
     schema.index(Object.fromEntries([['company', 1], ...u.map((k) => [k, 1])]) as any, {

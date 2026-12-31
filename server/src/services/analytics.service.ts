@@ -9,6 +9,8 @@ import { can, projectMatch, visibleProjectIds } from './access.service';
 import { approvalQueue } from './approval.service';
 
 type Match = Record<string, any>;
+/** Every task state except "done". Naming them lets the database use its index, which "not done" cannot. */
+const OPEN_TASKS = ['todo', 'in_progress', 'review', 'blocked'];
 const LIVE_PO = ['approved', 'ordered', 'partially_received', 'received'];
 const LIVE_WO = ['approved', 'in_progress', 'completed'];
 const BILLED = ['issued', 'partially_paid', 'paid'];
@@ -31,25 +33,34 @@ export async function projectCosts(actor: Actor, projectId?: string): Promise<Pr
   const projects: any[] = await Project.find({ ...base(actor), ...(pm['project'] ? { _id: pm['project'] } : {}) } as any).select('code name type status progress contractValue coverPhoto').sort({ code: 1 }).lean();
   const by = (Model: any, m: Match, id: any, field = 'total') => Model.aggregate([{ $match: { ...match, ...m } }, { $group: { _id: id, v: { $sum: `$${field}` } } }]);
   const cat = { p: '$project', c: '$category' };
-  const [budgets, expenses, bills, pos, wos, linked] = await Promise.all([
+  const [budgets, expenses, bills, pos, wos] = await Promise.all([
     Budget.find({ ...match, status: 'approved' } as any).select('project total lines contingencyPercent').lean() as Promise<any[]>,
-    by(Expense, { status: 'approved' }, cat), by(Invoice, { type: 'payable', status: { $in: BILLED } }, cat),
+    by(Expense, { status: 'approved' }, cat),
+    // "ordered" is the part of the bills that belongs to a purchase or work order.
+    Invoice.aggregate([{ $match: { ...match, type: 'payable', status: { $in: BILLED } } }, { $group: { _id: cat, v: { $sum: '$total' }, ordered: { $sum: { $cond: [{ $or: [{ $gt: ['$purchaseOrder', null] }, { $gt: ['$workOrder', null] }] }, '$total', 0] } } } }]),
     by(PurchaseOrder, { status: { $in: LIVE_PO } }, '$project'), by(WorkOrder, { status: { $in: LIVE_WO } }, '$project'),
-    by(Invoice, { type: 'payable', status: { $in: BILLED }, $or: [{ purchaseOrder: { $ne: null } }, { workOrder: { $ne: null } }] }, '$project'),
   ]);
-  const at = (rows: any[], id: string): number => rows.find((r) => idOf(r._id) === id)?.v ?? 0;
+  // Looked up by project below; scanning every row for every project does not scale.
+  const totals = (rows: any[]) => new Map<string, number>(rows.map((r) => [idOf(r._id), r.v]));
+  const [ordered, contracted, billed] = [totals(pos), totals(wos), new Map<string, number>()];
+  for (const r of bills) billed.set(idOf(r._id.p), (billed.get(idOf(r._id.p)) ?? 0) + r.ordered);
+  const at = (rows: Map<string, number>, id: string): number => rows.get(id) ?? 0;
+  const budgetOf = new Map<string, any>();
+  for (const b of budgets) if (!budgetOf.has(idOf(b.project))) budgetOf.set(idOf(b.project), b);
+  const spentOn = new Map<string, any[]>();
+  for (const r of [...expenses, ...bills]) { const k = idOf(r._id.p); const l = spentOn.get(k); if (l) l.push(r); else spentOn.set(k, [r]); }
   return projects.map((p) => {
     const id = idOf(p);
     const byCategory: ProjectCost['byCategory'] = {};
     const slot = (c: string) => (byCategory[c] ??= { budget: 0, actual: 0 });
-    const budget = budgets.find((b) => idOf(b.project) === id);
+    const budget = budgetOf.get(id);
     for (const l of budget?.lines ?? []) slot(l.category).budget += l.amount;
     let actual = 0;
-    for (const r of [...expenses, ...bills]) if (idOf(r._id.p) === id) { slot(r._id.c ?? 'other').actual += r.v; actual += r.v; }
+    for (const r of spentOn.get(id) ?? []) { slot(r._id.c ?? 'other').actual += r.v; actual += r.v; }
     const b = budget?.total ?? 0;
     return {
       project: id, code: p.code, name: p.name, type: p.type, coverPhoto: p.coverPhoto ? idOf(p.coverPhoto) : null, status: p.status, progress: p.progress ?? 0, contractValue: p.contractValue ?? 0, budget: b, actual: round2(actual),
-      committed: round2(Math.max(0, at(pos, id) + at(wos, id) - at(linked, id))), variance: round2(b - actual), utilisation: b ? round2((actual / b) * 100) : 0, byCategory,
+      committed: round2(Math.max(0, at(ordered, id) + at(contracted, id) - at(billed, id))), variance: round2(b - actual), utilisation: b ? round2((actual / b) * 100) : 0, byCategory,
     };
   });
 }
@@ -95,18 +106,20 @@ export function delayRisk(p: { startDate: Date; endDate: Date; progress: number;
   return { score: Math.round(Math.min(100, score)), level: score >= 60 ? 'high' : score >= 30 ? 'medium' : 'low', spi: round2(spi), cpi: cpi === null ? null : round2(cpi), planned: Math.round(planned), forecastEnd, delayDays, factors };
 }
 
-export async function delayInsights(actor: Actor) {
+/** `known` saves a second calculation when the caller already has the project costs. */
+export async function delayInsights(actor: Actor, known?: Promise<ProjectCost[]>) {
   const ids = await visibleProjectIds(actor);
   const projects: any[] = await Project.find({ ...base(actor), status: 'active', ...(ids ? { _id: { $in: ids } } : {}) } as any).select('code name startDate endDate progress status').lean();
-  const costs = can(actor, 'budgets:read') ? await projectCosts(actor) : [];
-  const tasks = await Task.aggregate([
-    { $match: { ...base(actor), project: { $in: projects.map((p) => p._id) }, status: { $ne: 'done' } } },
+  const active = new Set(projects.map((p) => idOf(p)));
+  const [costs, tasks] = await Promise.all([can(actor, 'budgets:read') ? known ?? projectCosts(actor) : [], Task.aggregate([
+    { $match: { ...base(actor), project: { $in: projects.map((p) => p._id) }, status: { $in: OPEN_TASKS } } },
     { $group: { _id: '$project', open: { $sum: 1 }, overdue: { $sum: { $cond: [{ $and: [{ $ne: [{ $type: '$dueDate' }, 'missing'] }, { $lt: ['$dueDate', utcDay()] }] }, 1, 0] } } } },
-  ]);
+  ])]);
+  const [taskOf, costOf] = [new Map<string, any>(tasks.map((x: any) => [idOf(x._id), x])), new Map(costs.filter((c) => active.has(c.project)).map((c) => [c.project, c]))];
   return projects.map((p) => {
-    const t = tasks.find((x: any) => idOf(x._id) === idOf(p)) ?? { open: 0, overdue: 0 };
-    return { project: idOf(p), code: p.code, name: p.name, progress: p.progress, endDate: p.endDate, ...delayRisk(p, t.overdue, t.open, costs.find((c) => c.project === idOf(p)) ?? { budget: 0, actual: 0 }) };
-  }).sort((a, b) => b.score - a.score);
+    const t = taskOf.get(idOf(p)) ?? { open: 0, overdue: 0 };
+    return { project: idOf(p), code: p.code, name: p.name, progress: p.progress, endDate: p.endDate, ...delayRisk(p, t.overdue, t.open, costOf.get(idOf(p)) ?? { budget: 0, actual: 0 }) };
+  }).sort((a, b) => b.score - a.score || String(a.code).localeCompare(String(b.code)));
 }
 
 const FORECAST_WINDOW = 60;
@@ -210,7 +223,7 @@ async function recentPhotos(actor: Actor, limit = 6) {
 /** Attendance of the last day that was marked; early in the morning today is still empty. */
 async function latestAttendance(actor: Actor) {
   const match = { ...base(actor), ...(await projectMatch(actor)), date: { $lte: utcDay() } };
-  const last: any = await Attendance.findOne(match as any).sort({ date: -1 }).select('date').lean();
+  const last: any = await Attendance.findOne(match as any).sort({ date: -1, _id: -1 }).select('date').lean();
   if (!last) return null;
   const c = await countBy(Attendance, { ...match, date: last.date });
   return { date: last.date, present: (c['present'] ?? 0) + (c['half_day'] ?? 0), away: (c['absent'] ?? 0) + (c['leave'] ?? 0) };
@@ -220,12 +233,13 @@ const isDelayed = (r: { delayDays: number }) => r.delayDays > 14;
 
 async function adminDashboard(actor: Actor) {
   const b = base(actor);
+  const projectCost = projectCosts(actor);
   const [cards, photos, attendance, equipment, materials, approvals, contracts, status, employees, contractors, expenses, bills, revenue, billed, flow, costs, risk, activity] = await Promise.all([
     projectCards(actor), recentPhotos(actor), latestAttendance(actor), countBy(Equipment, b), materialForecast(actor), approvalQueue(actor), total(Project, { ...b, status: { $in: ['active', 'on_hold', 'planning'] } }, 'contractValue'),
     countBy(Project, b), Employee.countDocuments({ ...b, status: { $ne: 'exited' } } as any), Contractor.countDocuments({ ...b, status: 'active' } as any),
     total(Expense, { ...b, status: 'approved' }, 'total'), total(Invoice, { ...b, type: 'payable', status: { $in: BILLED } }, 'total'),
     total(Payment, { ...b, direction: 'received', status: 'completed' }, 'amount'), total(Invoice, { ...b, type: 'receivable', status: { $in: BILLED } }, 'total'),
-    cashflow(actor), projectCosts(actor), delayInsights(actor), recentActivity(actor),
+    cashflow(actor), projectCost, delayInsights(actor, projectCost), recentActivity(actor),
   ]);
   const n = Object.values(status).reduce((x, y) => x + y, 0);
   const running = costs.filter((c) => c.status === 'active' && c.budget > 0);
@@ -245,6 +259,7 @@ async function managerDashboard(actor: Actor) {
   const b = base(actor);
   const pm = ids ? { project: { $in: ids } } : {};
   const projects: any[] = await Project.find({ ...b, ...(ids ? { _id: { $in: ids } } : {}), status: { $in: ['planning', 'active', 'on_hold'] } } as any).select('code name status progress endDate milestones').sort({ endDate: 1 }).lean();
+  const projectCost = can(actor, 'budgets:read') ? projectCosts(actor) : undefined;
   const [cards, photos, taskStatus, overdue, myTasks, team, risks, costs, events] = await Promise.all([
     projectCards(actor), recentPhotos(actor), countBy(Task, { ...b, ...pm }), Task.countDocuments({ ...b, ...pm, status: { $ne: 'done' }, dueDate: { $lt: utcDay() } } as any),
     Task.find({ ...b, assignee: actor.userId, status: { $ne: 'done' } } as any).select('code title dueDate priority status project').populate('project', 'name').sort({ dueDate: 1 }).limit(6).lean(),
@@ -253,7 +268,7 @@ async function managerDashboard(actor: Actor) {
       { $group: { _id: '$assignee', total: { $sum: 1 }, done: { $sum: { $cond: [{ $eq: ['$status', 'done'] }, 1, 0] } }, overdue: { $sum: { $cond: [{ $and: [{ $ne: ['$status', 'done'] }, { $gt: ['$dueDate', null] }, { $lt: ['$dueDate', utcDay()] }] }, 1, 0] } } } },
       { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'u' } }, { $unwind: '$u' }, { $project: { name: '$u.name', total: 1, done: 1, overdue: 1 } }, { $sort: { total: -1 } }, { $limit: 8 },
     ]),
-    delayInsights(actor), can(actor, 'budgets:read') ? projectCosts(actor) : null, upcoming(actor),
+    delayInsights(actor, projectCost), projectCost ?? null, upcoming(actor),
   ]);
   const milestones = projects.flatMap((p) => (p.milestones ?? []).filter((m: any) => m.status !== 'completed').map((m: any) => ({ project: p.name, projectId: idOf(p), title: m.title, dueDate: m.dueDate, overdue: m.dueDate < utcDay() }))).sort((x, y) => x.dueDate - y.dueDate).slice(0, 6);
   const open = Object.entries(taskStatus).filter(([k]) => k !== 'done').reduce((a, [, v]) => a + v, 0);
@@ -269,7 +284,7 @@ async function siteDashboard(actor: Actor) {
   const pm: Match = await projectMatch(actor);
   const today = utcDay();
   const [cards, photos, reports, reportedToday, attendance, trend, lowStock, inspections, equipment, tasks, incidents, events] = await Promise.all([
-    projectCards(actor, 3, { status: { $in: ['active', 'on_hold', 'planning'] } }), recentPhotos(actor), can(actor, 'daily-reports:read') ? DailyReport.find({ ...b, ...pm } as any).select('code date status progress workSummary site').populate('site', 'name').sort({ date: -1 }).limit(5).lean() : [],
+    projectCards(actor, 3, { status: { $in: ['active', 'on_hold', 'planning'] } }), recentPhotos(actor), can(actor, 'daily-reports:read') ? DailyReport.find({ ...b, ...pm } as any).select('code date status progress workSummary site').populate('site', 'name').sort({ date: -1, _id: -1 }).limit(5).lean() : [],
     DailyReport.countDocuments({ ...b, ...pm, date: today } as any), countBy(Attendance, { ...b, ...pm, date: today }),
     Attendance.aggregate([{ $match: { ...b, ...pm, date: { $gte: addDays(today, -13) } } }, { $group: { _id: '$date', present: { $sum: { $cond: [{ $in: ['$status', ['present', 'half_day']] }, 1, 0] } }, absent: { $sum: { $cond: [{ $in: ['$status', ['absent', 'leave']] }, 1, 0] } } } }, { $sort: { _id: 1 } }]),
     can(actor, 'inventory:read') ? materialForecast(actor) : [],
@@ -299,7 +314,7 @@ async function accountantDashboard(actor: Actor) {
     countBy(Invoice, b), total(Payment, { ...b, direction: 'received', status: 'completed' }, 'amount'), total(Payment, { ...b, direction: 'paid', status: 'completed' }, 'amount'),
     total(Expense, { ...b, status: 'approved' }, 'total'), Expense.countDocuments({ ...b, status: 'pending_approval' } as any), receivablesAging(actor), receivablesAging(actor, 'payable'), cashflow(actor),
     Expense.aggregate([{ $match: { ...b, status: 'approved' } }, { $group: { _id: '$category', amount: { $sum: '$total' } } }, { $sort: { amount: -1 } }]),
-    projectCosts(actor), Payment.find({ ...b, status: 'completed' } as any).select('code amount date direction method client supplier contractor').populate('client supplier contractor', 'name').sort({ date: -1 }).limit(6).lean(),
+    projectCosts(actor), Payment.find({ ...b, status: 'completed' } as any).select('code amount date direction method client supplier contractor').populate('client supplier contractor', 'name').sort({ date: -1, _id: -1 }).limit(6).lean(),
   ]);
   const buckets = ['Not due', '1-30 days', '31-60 days', '61-90 days', 'Over 90 days'].map((bucket) => ({ bucket, amount: round2(aging.filter((a) => a.bucket === bucket).reduce((s, a) => s + a.balance, 0)) }));
   const s = (l: { balance: number }[]) => round2(l.reduce((a, i) => a + i.balance, 0));
@@ -316,7 +331,7 @@ async function clientDashboard(actor: Actor) {
   const [projects, invoices, payments, documents, complaints, notifications, profile] = await Promise.all([
     Project.find({ ...b, _id: { $in: ids } } as any).select('code name type status progress startDate endDate city state address coverPhoto milestones').lean() as Promise<any[]>,
     Invoice.find({ ...b, client, type: 'receivable', status: { $in: BILLED } } as any).select('code total balance dueDate status').sort({ dueDate: -1 }).lean() as Promise<any[]>,
-    Payment.find({ ...b, client, direction: 'received', status: 'completed' } as any).select('code amount date method invoice').populate('invoice', 'code').sort({ date: -1 }).limit(6).lean(),
+    Payment.find({ ...b, client, direction: 'received', status: 'completed' } as any).select('code amount date method invoice').populate('invoice', 'code').sort({ date: -1, _id: -1 }).limit(6).lean(),
     ProjectDocument.find({ ...b, project: { $in: ids }, visibility: 'client' } as any).select('title category file createdAt').populate('file', 'name size').sort({ createdAt: -1 }).limit(6).lean(),
     Complaint.find({ ...b, client } as any).select('code subject status createdAt').sort({ createdAt: -1 }).limit(5).lean(),
     Notification.find({ user: actor.userId } as any).sort({ createdAt: -1 }).limit(5).lean(), Client.findById(client).select('name').lean() as Promise<any>,

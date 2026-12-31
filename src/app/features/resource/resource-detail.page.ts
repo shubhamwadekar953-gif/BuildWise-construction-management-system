@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Injector, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ReplaySubject, Subject } from 'rxjs';
+import { merge, ReplaySubject, Subject } from 'rxjs';
 import { debounceTime, filter, finalize, takeUntil } from 'rxjs/operators';
 import { ApiError, Rec, TransitionInfo } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
@@ -76,7 +76,7 @@ export class ResourceDetailPage implements OnInit, OnDestroy {
   keys: ColumnDef[] = []; picture: string | null = null; person = false; previewable = false;
   private id = '';
   private readonly record$ = new ReplaySubject<Rec>(1);
-  private readonly destroy$ = new Subject<void>();
+  private readonly destroy$ = new Subject<void>(); private readonly another$ = new Subject<void>();
   readonly injector = Injector.create({ providers: [{ provide: RECORD_CONTEXT, useValue: { record$: this.record$.asObservable(), reload: () => this.load() } }], parent: this.parent });
   constructor(private route: ActivatedRoute, private router: Router, private api: ApiService, private auth: AuthService, private toast: ToastService, private dialogs: DialogService, private crumbs: BreadcrumbService, private socket: SocketService, private cdr: ChangeDetectorRef, private parent: Injector) {}
 
@@ -95,14 +95,14 @@ export class ResourceDetailPage implements OnInit, OnDestroy {
     this.sideTabs = [...(this.config.versions ? ['Versions'] : []), ...(this.config.comments !== false && talk ? ['Comments'] : []), ...(this.config.attachments !== false && !this.config.versions && talk ? ['Files'] : []), ...(client ? [] : ['History'])];
     this.side = this.sideTabs[0] ?? null;
     this.relatedTabs = client ? [] : (this.config.related ?? []).filter((r) => this.auth.can(r.permission ?? `${r.resource}:read`));
-    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((p) => { this.id = p.get('id')!; this.record = null; this.load(); if (this.relatedTabs[0]) this.showRelated(this.relatedTabs[0]); });
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((p) => { this.id = p.get('id')!; this.another$.next(); this.record = null; this.load(); if (this.relatedTabs[0]) this.showRelated(this.relatedTabs[0]); });
     this.socket.changesOf(this.config.key).pipe(filter((e) => e.id === this.id && e.action !== 'comment' && !this.busy), debounceTime(400), takeUntil(this.destroy$)).subscribe((e) => { if (e.action !== 'deleted') this.load(); });
   }
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 
   load(): void {
     this.error = '';
-    this.api.get(`${this.config.key}/${this.id}`).subscribe({
+    this.api.watch(`${this.config.key}/${this.id}`).pipe(takeUntil(merge(this.another$, this.destroy$))).subscribe({
       next: (r) => {
         this.record = r;
         const t = r[this.config.titleKey];
@@ -119,12 +119,12 @@ export class ResourceDetailPage implements OnInit, OnDestroy {
         this.record$.next(r);
         this.cdr.markForCheck();
       },
-      error: (e: ApiError) => { this.error = e.message; this.cdr.markForCheck(); },
+      error: (e: ApiError) => { this.error = e.message; if (e.status === 403 || e.status === 404) this.record = null; this.cdr.markForCheck(); },
     });
   }
   linkTo(f: FieldDef, v: Rec): string[] | null { return v?._id && f.ref && f.ref !== 'roles' && this.auth.can(`${f.ref}:read`) ? ['/', f.ref, v._id] : null; }
   keyLink(k: ColumnDef): string[] | null { const f = k.type === 'ref' ? [...this.config.sections.flatMap((s) => s.fields), ...(this.config.derived ?? [])].find((x) => x.key === k.key) : undefined; return f ? this.linkTo(f, this.record[k.key]) : null; }
-  showRelated(t: RelatedDef): void { this.related = t; this.relatedRows = null; this.api.list(t.resource, { [t.param]: this.id, pageSize: 10 }).subscribe((p) => { if (this.related === t) { this.relatedRows = p.items; this.cdr.markForCheck(); } }); }
+  showRelated(t: RelatedDef): void { this.related = t; this.relatedRows = null; this.api.watchList(t.resource, { [t.param]: this.id, pageSize: 10 }).pipe(takeUntil(merge(this.another$, this.destroy$))).subscribe((p) => { if (this.related === t) { this.relatedRows = p.items; this.cdr.markForCheck(); } }); }
   openRelated(r: Rec): void { void this.router.navigate(['/', this.related!.resource, r._id]); }
 
   run(t: TransitionInfo): void {

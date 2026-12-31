@@ -30,6 +30,16 @@ test('photos: upload, cover, access, sharing and removal', async () => {
   const meta = await sharp(thumb.body as Buffer).metadata();
   assert.equal(meta.width, 640); assert.equal(meta.exif, undefined);
 
+  // The middle size is made on first use and read from storage afterwards.
+  for (let i = 0; i < 2; i++) {
+    const medium = await pm.get(`/photos/${id}/medium`).buffer(true).parse((res, cb) => { const c: Buffer[] = []; res.on('data', (d) => c.push(d)); res.on('end', () => cb(null, Buffer.concat(c))); });
+    assert.equal(medium.status, 200); assert.equal((await sharp(medium.body as Buffer).metadata()).width, 1280);
+  }
+  // A browser that still has the picture gets no second copy, but only while the person may see it.
+  const tag = thumb.headers['etag']!;
+  assert.equal((await pm.get(`/photos/${id}/thumb`).set('If-None-Match', tag)).status, 304);
+  for (const s of [other.admin, outsider]) assert.equal((await s.get(`/photos/${id}/thumb`).set('If-None-Match', tag)).status, 404);
+
   // Tenants, unassigned staff and clients
   for (const s of [other.admin, outsider]) { assert.equal((await s.get(`/photos/${id}/image`)).status, 404); assert.equal((await s.get('/photos')).body.total, 0); assert.notEqual((await send(s, p._id, await picture())).status, 201); }
   assert.equal((await customer.get('/photos')).body.total, 0); assert.equal((await customer.get(`/photos/${id}/thumb`)).status, 404);

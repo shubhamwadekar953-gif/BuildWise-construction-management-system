@@ -5,7 +5,7 @@ import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { SUPER_ADMIN } from '../constants/permissions';
 import type { Actor } from '../interfaces';
-import { Company, RefreshToken, User } from '../models';
+import { Company, RefreshToken, Role, User } from '../models';
 import { AppError, forbidden, invalid, unauthorized } from '../utils/errors';
 import { DAY, idOf } from '../utils/helpers';
 import { assertStrongPassword } from '../validators/password';
@@ -33,13 +33,19 @@ export function verifyAccessToken(token: string): AccessClaims {
 
 /** Reads the account on every request so role changes and deactivation apply immediately. */
 export async function actorFor(claims: AccessClaims, meta: { ip?: string; companyId?: string } = {}): Promise<Actor> {
-  const user: any = await User.findOne({ _id: claims.sub, isDeleted: false } as any).populate('role').lean();
+  // This runs before every request, so account, role and company come back in one round trip.
+  const [user]: any[] = Types.ObjectId.isValid(claims.sub) ? await User.aggregate([
+    { $match: { _id: new Types.ObjectId(claims.sub), isDeleted: false } },
+    { $project: { name: 1, email: 1, company: 1, client: 1, role: 1, isActive: 1, passwordChangedAt: 1 } },
+    { $lookup: { from: Role.collection.name, localField: 'role', foreignField: '_id', as: 'role' } }, { $set: { role: { $first: '$role' } } },
+    { $lookup: { from: Company.collection.name, localField: 'company', foreignField: '_id', as: 'home', pipeline: [{ $project: { status: 1 } }] } }, { $set: { home: { $first: '$home' } } },
+  ]) : [];
   if (!user || !user.isActive || !user.role) throw unauthorized('This account is no longer active');
   if (user.passwordChangedAt && claims.iat * 1000 < user.passwordChangedAt.getTime() - 1000) throw unauthorized('Your session has expired');
   const isSuperAdmin = user.role.key === SUPER_ADMIN;
   let companyId = idOf(user.company);
   if (isSuperAdmin && meta.companyId && Types.ObjectId.isValid(meta.companyId)) companyId = meta.companyId;
-  const company: any = await Company.findById(companyId).select('status').lean();
+  const company: any = companyId === idOf(user.company) ? user.home : await Company.findById(companyId).select('status').lean();
   if (!company) throw unauthorized();
   if (company.status !== 'active' && !isSuperAdmin) throw forbidden('This company account is suspended');
   return {

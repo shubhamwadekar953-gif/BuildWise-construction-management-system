@@ -22,7 +22,7 @@ export class ApprovalsPage implements OnInit {
   late = (i: Rec): boolean => Date.now() - new Date(i.submittedAt).getTime() > 3 * 86_400_000;
   private count(): void { const by = new Map<string, number>(); this.items!.forEach((i) => by.set(i.type, (by.get(i.type) ?? 0) + 1)); this.kinds = [{ type: '', count: this.items!.length }, ...Array.from(by, ([type, count]) => ({ type, count }))]; if (!by.has(this.kind)) this.kind = ''; }
   short = (t: TransitionInfo): string => (t.name === 'approve' ? 'Approve' : t.label);
-  load(): void { this.error = ''; this.api.get<Rec[]>('approvals').subscribe({ next: (r) => { this.items = r.map((i) => ({ ...i, transitions: i.transitions.filter((t: TransitionInfo) => t.name !== 'cancel') })); this.count(); this.busy = ''; this.cdr.markForCheck(); }, error: (e: ApiError) => { this.error = e.message; this.cdr.markForCheck(); } }); }
+  load(): void { this.error = ''; this.api.watch<Rec[]>('approvals').subscribe({ next: (r) => { this.items = r.map((i) => ({ ...i, transitions: i.transitions.filter((t: TransitionInfo) => t.name !== 'cancel') })); this.count(); this.busy = ''; this.cdr.markForCheck(); }, error: (e: ApiError) => { this.error = e.message; this.cdr.markForCheck(); } }); }
   run(i: Rec, t: TransitionInfo): void {
     this.dialogs.ask({ title: `${this.short(t)}?`, message: i.label, confirm: this.short(t), danger: t.name === 'reject', note: t.noteRequired ? 'required' : 'optional' }).subscribe((r) => {
       if (!r) return;

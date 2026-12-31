@@ -86,7 +86,7 @@ export function apiRouter(): Router {
   r.post('/attendance/clock', validate(s.clock), op.clock);
   r.get('/schedule/gantt', need('schedule:read'), op.gantt);
   r.get('/photos', need('projects:read'), photos.list);
-  r.get('/photos/:id/:size(image|thumb)', need('projects:read'), photos.open);
+  r.get('/photos/:id/:size(image|medium|thumb)', need('projects:read'), photos.open);
   r.patch('/photos/:id', need('projects:read'), validate(s.photo), photos.update);
   r.delete('/photos/:id', need('projects:read'), photos.remove);
   r.post('/projects/:id/photos', need('projects:read'), upload, validate(s.photo), photos.add);

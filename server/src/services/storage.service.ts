@@ -3,6 +3,7 @@ import { constants, createReadStream, promises as fs } from 'fs';
 import path from 'path';
 import type { Readable } from 'stream';
 import { env } from '../config/env';
+import { logger } from '../config/logger';
 
 interface StorageDriver {
   put(key: string, data: Buffer, mime: string): Promise<void>;
@@ -49,3 +50,18 @@ function s3(): StorageDriver {
 }
 
 export const storage: StorageDriver = env.STORAGE_DRIVER === 's3' ? s3() : local;
+
+/** Names of the smaller copies kept next to an uploaded picture. */
+export const copyKey = (key: string, name: 'medium' | 'preview') => `${key.replace(/\.\w+$/, '')}-${name}.webp`;
+const making = new Map<string, Promise<Buffer>>();
+/** A smaller copy of a stored picture: made the first time somebody needs it, then read from storage. */
+export async function smallerCopy(key: string, make: () => Promise<Buffer>): Promise<Readable | Buffer> {
+  try { return await storage.get(key); } catch { /* not made yet */ }
+  let job = making.get(key);
+  if (!job) {
+    // People opening the same picture together share the work. A copy that cannot be stored is simply made again next time.
+    job = make().then(async (data) => { await storage.put(key, data, 'image/webp').catch((err) => logger.warn({ err, key }, 'picture copy was not stored')); return data; }).finally(() => making.delete(key));
+    making.set(key, job);
+  }
+  return job;
+}

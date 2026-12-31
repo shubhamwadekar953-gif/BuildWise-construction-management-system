@@ -7,7 +7,7 @@ export const Expense = tenantModel('Expense', {
   date: { type: Date, required: true }, amount: { ...money(), required: true, min: [0.01, 'Amount must be greater than zero'] }, taxAmount: money(), total: money(),
   supplier: ref('Supplier'), paymentMethod: oneOf(PAYMENT_METHODS, 'bank_transfer'), reference: text({ maxlength: 120 }), notes: text(),
   status: { type: String, enum: ['draft', 'pending_approval', 'approved', 'rejected'], default: 'draft' },
-}, { indexes: [{ date: -1 }], setup: (s) => s.pre('validate', function (this: any) { this.total = round2((this.amount || 0) + (this.taxAmount || 0)); }) });
+}, { sorts: [{ date: -1 }], indexes: [{ isDeleted: 1, status: 1, project: 1, category: 1, total: 1 }, { isDeleted: 1, status: 1, date: 1, total: 1 }], setup: (s) => s.pre('validate', function (this: any) { this.total = round2((this.amount || 0) + (this.taxAmount || 0)); }) });
 
 export const Invoice = tenantModel('Invoice', {
   type: oneOf(['receivable', 'payable'], 'receivable', { required: true }),
@@ -18,7 +18,9 @@ export const Invoice = tenantModel('Invoice', {
   paidAmount: money(), balance: money(), notes: text(),
   status: { type: String, enum: ['draft', 'issued', 'partially_paid', 'paid', 'cancelled'], default: 'draft' },
 }, {
-  indexes: [{ type: 1, dueDate: 1 }, { client: 1 }],
+  sorts: [{ issueDate: -1 }],
+  // The last one holds everything the cost calculation adds up.
+  indexes: [{ type: 1, dueDate: 1 }, { client: 1 }, { isDeleted: 1, type: 1, status: 1, project: 1, category: 1, total: 1, purchaseOrder: 1, workOrder: 1 }],
   setup: (s) => {
     dateOrder(s, 'issueDate', 'dueDate', 'Due date must be on or after the issue date');
     s.pre('validate', function (this: any) {
@@ -34,7 +36,7 @@ export const Payment = tenantModel('Payment', {
   invoice: ref('Invoice', { required: true }), direction: oneOf(['received', 'paid'], 'received'), project: ref('Project'), client: ref('Client'), supplier: ref('Supplier'), contractor: ref('Contractor'),
   amount: { ...money(), required: true, min: [0.01, 'Amount must be greater than zero'] }, date: { type: Date, required: true }, method: oneOf(PAYMENT_METHODS, 'bank_transfer', { required: true }),
   reference: text({ maxlength: 120 }), notes: text({ maxlength: 1000 }), status: { type: String, enum: ['completed', 'void'], default: 'completed' },
-}, { indexes: [{ date: -1 }, { invoice: 1 }] });
+}, { sorts: [{ date: -1 }], indexes: [{ invoice: 1 }, { isDeleted: 1, status: 1, date: 1, direction: 1, amount: 1 }] });
 
 export const Tender = tenantModel('Tender', {
   title: reqText(), project: ref('Project', { required: true }), type: oneOf(['open', 'selective', 'negotiated'], 'open'),

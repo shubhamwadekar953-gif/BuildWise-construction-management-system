@@ -4,12 +4,13 @@ import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { Page, Rec, Stats } from '../models';
+import { DataCacheService } from './data-cache.service';
 
 export type Query = Record<string, string | number | boolean | null | undefined>;
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient, private cache: DataCacheService) {}
 
   private url = (path: string) => `${environment.apiUrl}/${path}`;
   private params(q: Query = {}): HttpParams {
@@ -19,12 +20,18 @@ export class ApiService {
   }
 
   get<T = Rec>(path: string, query?: Query): Observable<T> { return this.http.get<T>(this.url(path), { params: this.params(query) }); }
+  /** For screens: what was loaded before appears at once and is updated when it changed. Emits once or twice, then completes. */
+  watch<T = Rec>(path: string, query?: Query): Observable<T> { return this.cache.watch<T>(this.url(path), this.params(query)); }
+  /** The row a list already loaded for this record, if any. */
+  known(resource: string, id: string): Rec { return this.cache.known(id, this.url(resource)); }
   post<T = Rec>(path: string, body: unknown = {}): Observable<T> { return this.http.post<T>(this.url(path), body); }
   patch<T = Rec>(path: string, body: unknown): Observable<T> { return this.http.patch<T>(this.url(path), body); }
   put<T = Rec>(path: string, body: unknown): Observable<T> { return this.http.put<T>(this.url(path), body); }
   delete(path: string): Observable<void> { return this.http.delete<void>(this.url(path)); }
 
   list(resource: string, query?: Query): Observable<Page> { return this.get<Page>(resource, query); }
+  watchList(resource: string, query?: Query): Observable<Page> { return this.watch<Page>(resource, query); }
+  watchStats(resource: string, query?: Query): Observable<Stats> { return this.watch<Stats>(`${resource}/stats`, query); }
   stats(resource: string, query?: Query): Observable<Stats> { return this.get<Stats>(`${resource}/stats`, query); }
   transition(resource: string, id: string, name: string, body: Rec = {}): Observable<Rec> { return this.post(`${resource}/${id}/transitions/${name}`, body); }
 

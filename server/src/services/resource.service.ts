@@ -170,6 +170,14 @@ const populated = (q: any, def: ResourceDefinition) => {
   return q;
 };
 
+/** The first records that match, without counting the rest. Used where only a handful is shown. */
+export async function firstFew(def: ResourceDefinition, actor: Actor, query: Query, limit: number, fields: string): Promise<any[]> {
+  assertCan(actor, `${subjectOf(def)}:read`);
+  const q = def.model.find(await buildFilter(def, actor, query)).select(fields).sort(parseSort(def, actor, query['sort'])).limit(limit);
+  const items: any[] = await (def.populate?.includes(def.titleField) ? q.populate(def.titleField, REF_FIELDS) : q).lean();
+  return items.map((i) => present(def, actor, i));
+}
+
 export async function list(def: ResourceDefinition, actor: Actor, query: Query, limit = MAX_PAGE): Promise<Paginated<any>> {
   assertCan(actor, `${subjectOf(def)}:read`);
   const page = Math.max(1, Math.floor(Number(query['page']) || 1));
@@ -240,15 +248,29 @@ export async function load(def: ResourceDefinition, actor: Actor, id: string): P
   return doc;
 }
 
+/** What the caller may do next with a record in its current state. */
+export const transitionsFor = (def: ResourceDefinition, actor: Actor, doc: any) => (def.transitions ?? [])
+  .filter((t) => t.from.includes(doc.status) && can(actor, `${subjectOf(def)}:${t.permission}`) && !(t.separationOfDuties && isOwnSubmission(doc, actor)))
+  .map(({ name, label, to, noteRequired }) => ({ name, label, to, noteRequired: Boolean(noteRequired) }));
+
+/** Records in the given states with what a decision needs, read in one query. */
+export async function listInStates(def: ResourceDefinition, actor: Actor, states: string[], limit: number): Promise<any[]> {
+  assertCan(actor, `${subjectOf(def)}:read`);
+  const refs = ['project', def.titleField].filter((p) => def.populate?.includes(p));
+  const fields = ['code', def.titleField, 'project', 'status', 'workflowLog', 'createdBy', 'updatedAt', def.sumField].filter(Boolean).join(' ');
+  let q: any = def.model.find(await buildFilter(def, actor, { status: states.join(',') })).select(fields).sort(parseSort(def, actor, undefined)).limit(limit);
+  for (const path of new Set(refs)) q = q.populate(path, REF_FIELDS);
+  return (await q.lean()).map((i: any) => present(def, actor, i));
+}
+
 export async function get(def: ResourceDefinition, actor: Actor, id: string): Promise<any> {
   assertCan(actor, `${subjectOf(def)}:read`);
   const doc = await load(def, actor, id);
-  for (const p of def.populate ?? []) await doc.populate({ path: p, select: REF_FIELDS });
-  for (const r of refPaths(def)) if (r.nested) await doc.populate({ path: `${r.path}.${r.nested}`, select: REF_FIELDS });
+  // One call loads every reference side by side instead of one after the other.
+  const paths = [...(def.populate ?? []), ...refPaths(def).filter((r) => r.nested).map((r) => `${r.path}.${r.nested}`)];
+  if (paths.length) await doc.populate(paths.map((path) => ({ path, select: REF_FIELDS })));
   const out = present(def, actor, doc);
-  out.availableTransitions = (def.transitions ?? [])
-    .filter((t) => t.from.includes(doc.status) && can(actor, `${subjectOf(def)}:${t.permission}`) && !(t.separationOfDuties && isOwnSubmission(doc, actor)))
-    .map(({ name, label, to, noteRequired }) => ({ name, label, to, noteRequired: Boolean(noteRequired) }));
+  out.availableTransitions = transitionsFor(def, actor, doc);
   out.canEdit = canEdit(def, doc) && can(actor, `${subjectOf(def)}:update`) && (def.methods ?? ['update']).includes('update');
   out.canDelete = canDelete(def, doc) && can(actor, `${subjectOf(def)}:delete`) && (def.methods ?? ['delete']).includes('delete');
   return out;

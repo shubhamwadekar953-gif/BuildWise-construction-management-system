@@ -33,7 +33,7 @@ export class RefSelectComponent implements ControlValueAccessor, OnInit, OnChang
   constructor(private api: ApiService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.term$.pipe(debounceTime(200), switchMap((search) => this.api.get<LookupOption[]>(`lookups/${this.resource}`, { ...this.query, search }).pipe(catchError(() => of([])))), takeUntil(this.destroy$))
+    this.term$.pipe(debounceTime(200), switchMap((search) => this.api.watch<LookupOption[]>(`lookups/${this.resource}`, { ...this.query, search }).pipe(catchError(() => of([])))), takeUntil(this.destroy$))
       .subscribe((o) => { this.options = o.filter((x) => !this.multiple || !this.selected.some((s) => s._id === x._id)); this.loaded = true; this.cdr.markForCheck(); });
   }
   ngOnChanges(c: SimpleChanges): void {
@@ -50,7 +50,7 @@ export class RefSelectComponent implements ControlValueAccessor, OnInit, OnChang
     const ids: string[] = (Array.isArray(v) ? v : v ? [v] : []).map((x: Rec) => x._id ?? x);
     const known: Rec[] = (Array.isArray(this.initial) ? this.initial : this.initial ? [this.initial] : []).filter((x: Rec) => x?._id);
     this.selected = ids.map((id) => { const k = known.find((x) => x._id === id) ?? this.selected.find((x) => x._id === id); return { _id: id, label: k ? k.label ?? refLabel(k) : '' }; });
-    if (this.selected.some((s) => !s.label)) this.api.get<LookupOption[]>(`lookups/${this.resource}`, { ids: ids.join(',') }).pipe(catchError(() => of([] as LookupOption[]))).subscribe((o) => { this.selected = this.selected.map((s) => o.find((x) => x._id === s._id) ?? s); this.paint(); });
+    if (this.selected.some((s) => !s.label)) this.api.watch<LookupOption[]>(`lookups/${this.resource}`, { ids: ids.join(',') }).pipe(catchError(() => of([] as LookupOption[]))).subscribe((o) => { this.selected = this.selected.map((s) => o.find((x) => x._id === s._id) ?? s); this.paint(); });
     this.paint();
   }
   registerOnChange(fn: (v: unknown) => void): void { this.change = fn; }

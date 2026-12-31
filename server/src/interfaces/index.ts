@@ -20,7 +20,7 @@ export interface Actor {
   isSuperAdmin: boolean;
   ip?: string;
   /** Memoised list of projects visible to scoped users. */
-  projectIds?: Types.ObjectId[];
+  projectIds?: Promise<Types.ObjectId[]>;
 }
 
 export interface Paginated<T> {

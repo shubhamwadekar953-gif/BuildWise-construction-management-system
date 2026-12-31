@@ -41,7 +41,7 @@ export class RecordCardsComponent implements OnChanges {
   late = (r: Rec, f: ColumnDef): boolean => f.type === 'date' && /expiry|nextService/i.test(f.key) && !!r[f.key] && r[f.key].slice(0, 10) < new Date().toISOString().slice(0, 10);
   ngOnChanges(): void {
     if (this.config.key !== 'materials' || this.stock || !this.auth.can('inventory:read')) return;
-    this.api.list('inventory', { pageSize: 100 }).pipe(catchError(() => of(null))).subscribe((p) => {
+    this.api.watchList('inventory', { pageSize: 100 }).pipe(catchError(() => of(null))).subscribe((p) => {
       // Totals would be wrong if some balances were on a further page, so then none are shown.
       if (!p || p.total > p.items.length) return;
       this.stock = new Map(); for (const s of p.items) { const k = s.material?._id; this.stock.set(k, (this.stock.get(k) ?? 0) + s.quantity); }

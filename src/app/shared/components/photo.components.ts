@@ -15,7 +15,9 @@ export const samplePicture = (folder: string, r: Rec): string => `${folder}/${(f
 
 /**
  * One picture, loaded when it is about to scroll into view.
- * `src` is an API path (project photo or file preview), `asset` a bundled picture used on its own or while there is nothing else to show.
+ * `src` is an API path (project photo or file preview); a photo ending in "/auto" is fetched in the size it is shown at.
+ * A smaller copy that is already in memory stands in until the sharp one is there.
+ * `asset` a bundled picture used on its own or while there is nothing else to show.
  */
 @Component({
   selector: 'app-photo', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +30,7 @@ export class PhotoComponent implements OnInit, OnChanges, OnDestroy {
   /** Says openly that a bundled picture stands in for the real project. */
   @Input() markAsset = false;
   url: string | null = null; shown: string | SafeUrl = ''; ready = false; failed = false;
-  private seen = false; private observer?: IntersectionObserver; private sub?: Subscription;
+  private seen = false; private gone = false; private observer?: IntersectionObserver; private sub?: Subscription;
   constructor(private photos: PhotoService, private el: ElementRef<HTMLElement>, private cdr: ChangeDetectorRef, private zone: NgZone, private sanitizer: DomSanitizer) {}
   get illustration(): boolean { return this.markAsset && this.ready && !!this.asset && this.url === this.assetUrl; }
   private get assetUrl(): string { return `assets/photos/${this.asset}.webp`; }
@@ -41,13 +43,26 @@ export class PhotoComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
   ngOnChanges(): void { if (this.seen) this.show(); }
-  ngOnDestroy(): void { this.observer?.disconnect(); this.sub?.unsubscribe(); }
+  ngOnDestroy(): void { this.gone = true; this.observer?.disconnect(); this.sub?.unsubscribe(); }
   broken(): void { const asset = this.asset ? this.assetUrl : null; if (asset && this.url !== asset) this.set(asset); else { this.url = null; this.failed = true; } this.cdr.markForCheck(); }
 
   private show(): void {
     this.seen = true; this.sub?.unsubscribe();
     if (!this.src) { this.set(this.asset ? this.assetUrl : null); return; }
-    this.sub = this.photos.url(this.src).subscribe({ next: (u) => this.set(u), error: () => this.set(this.asset ? this.assetUrl : null) });
+    const path = this.sized(this.src); const thumb = path.replace(/^(photos\/\w+)\/(medium|image)$/, '$1/thumb');
+    const small = thumb !== path && !this.photos.ready(path) ? this.photos.ready(thumb) : null;
+    if (small) this.set(small);
+    this.sub = this.photos.url(path).subscribe({ next: (u) => (small ? this.sharpen(u) : this.set(u)), error: () => this.set(this.asset ? this.assetUrl : null) });
+  }
+  private sized(src: string): string {
+    if (!src.endsWith('/auto')) return src;
+    const pixels = this.el.nativeElement.clientWidth * Math.min(2, window.devicePixelRatio || 1);
+    return src.replace(/auto$/, pixels && pixels <= 640 ? 'thumb' : pixels <= 1400 ? 'medium' : 'image');
+  }
+  /** Decoded first, so the change from the small to the sharp picture does not flash. */
+  private sharpen(url: string): void {
+    const img = new Image(); img.src = url; const src = this.src;
+    void img.decode().catch(() => undefined).then(() => { if (this.gone || src !== this.src) return; const shown = this.ready; this.set(url); this.ready = shown; });
   }
   private set(url: string | null): void { if (url !== this.url) this.ready = false; this.url = url; this.failed = !url;
     // Angular 14 strips blob addresses. These are made by PhotoService from our own API and only used in <img>, where nothing can run.
@@ -56,7 +71,7 @@ export class PhotoComponent implements OnInit, OnChanges, OnDestroy {
 
 /** Cover of a project, or an honest stand-in for its type. */
 @Component({ selector: 'app-cover', changeDetection: ChangeDetectionStrategy.OnPush, template: `<app-photo [src]="project?.coverPhoto ? 'photos/' + project.coverPhoto + '/' + size : null" [asset]="stand" [markAsset]="mark" [ratio]="ratio" [eager]="eager" [alt]="project?.coverPhoto ? 'Photo of ' + project?.name : ''"><ng-content></ng-content></app-photo>`, styles: [':host{display:block}app-photo{height:100%}'] })
-export class CoverComponent { @Input() project: Rec; @Input() size: 'thumb' | 'image' = 'thumb'; @Input() ratio: string | null = '16 / 10'; @Input() eager = false; @Input() mark = true; get stand(): string { return typeImage(this.project?.type); } }
+export class CoverComponent { @Input() project: Rec; @Input() size: 'thumb' | 'auto' = 'thumb'; @Input() ratio: string | null = '16 / 10'; @Input() eager = false; @Input() mark = true; get stand(): string { return typeImage(this.project?.type); } }
 
 /** Picture card of a project for dashboards and the project list. */
 @Component({

@@ -11,7 +11,7 @@ import { databaseReady, inTransaction } from '../config/database';
 import { parseFormat, sendReport } from '../services/export.service';
 import * as files from '../services/file.service';
 import { receiveOrder } from '../services/inventory.service';
-import { labelOf, list, load, lookup } from '../services/resource.service';
+import { firstFew, labelOf, load, lookup } from '../services/resource.service';
 import { criticalPath } from '../services/schedule.service';
 import { approvalQueue } from '../services/approval.service';
 import { previewOf } from '../services/photo.service';
@@ -48,7 +48,7 @@ export const operations = {
     const q = str(req.query['q'])?.trim();
     if (!q || q.length < 2) { res.json([]); return; }
     const defs = SEARCHABLE.map(resourceByKey).filter((d) => can(req.actor, `${subjectOf(d)}:read`) && (req.actor.scope !== 'client' || d.clientFilter));
-    const groups = await Promise.all(defs.map(async (def) => (await list(def, req.actor, { search: q, pageSize: 4 })).items.map((i) => ({ resource: def.key, type: def.label, id: i._id, label: labelOf(def, i), status: i.status }))));
+    const groups = await Promise.all(defs.map(async (def) => (await firstFew(def, req.actor, { search: q }, 4, `code ${def.titleField} status`)).map((i) => ({ resource: def.key, type: def.label, id: i._id, label: labelOf(def, i), status: i.status }))));
     res.json(groups.flat());
   }),
 
@@ -142,7 +142,8 @@ export const operations = {
   /* Files */
   upload: asyncHandler(async (req, res) => res.status(201).json(await files.saveUpload(req.actor, req.file))),
   download: asyncHandler(async (req, res) => {
-    const { file, stream } = await files.openFile(req.actor, req.params['id']!);
+    const { file, open } = await files.openFile(req.actor, req.params['id']!);
+    const stream = await open();
     res.setHeader('Content-Type', file.mime);
     res.setHeader('Content-Length', String(file.size));
     // Always a download with sniffing disabled: uploaded content never renders on the API origin.
@@ -151,9 +152,9 @@ export const operations = {
     stream.pipe(res);
   }),
   preview: asyncHandler(async (req, res) => {
-    const { file, stream } = await files.openFile(req.actor, req.params['id']!);
-    if (!String(file.mime).startsWith('image/')) { stream.destroy(); throw notFound('This file has no preview'); }
-    sendImage(res, await previewOf(stream));
+    const { file, open } = await files.openFile(req.actor, req.params['id']!);
+    if (!String(file.mime).startsWith('image/')) throw notFound('This file has no preview');
+    await sendImage(req, res, `${file._id}-preview`, () => previewOf(file.storageKey, open));
   }),
   removeFile: asyncHandler(async (req, res) => { await files.removeAttachment(req.actor, req.params['id']!); res.status(204).end(); }),
 

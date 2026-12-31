@@ -48,7 +48,7 @@ export const DailyReport = tenantModel('DailyReport', {
   delayHours: { type: Number, min: 0, max: 24, default: 0 }, issues: text(),
   workItems: [schemaOf({ activity: reqText(300), quantity: { type: Number, min: 0 }, unit: text({ maxlength: 20 }), location: text({ maxlength: 200 }) })],
   status: { type: String, enum: ['draft', 'submitted', 'approved', 'rejected'], default: 'draft' },
-}, { indexes: [{ date: -1 }], unique: [['site', 'date']] });
+}, { sorts: [{ date: -1 }], unique: [['site', 'date']] });
 
 export const Task = tenantModel('Task', {
   title: reqText(), description: text(), project: ref('Project', { required: true }), assignee: ref('User'),
@@ -56,7 +56,8 @@ export const Task = tenantModel('Task', {
   startDate: Date, dueDate: Date, completedAt: Date, estimatedHours: { type: Number, min: 0 },
   checklist: [schemaOf({ text: reqText(300), done: { type: Boolean, default: false } })], tags: [String],
 }, {
-  indexes: [{ assignee: 1, status: 1 }, { dueDate: 1 }],
+  // The last one answers "open and overdue tasks per project" without reading the tasks themselves.
+  indexes: [{ assignee: 1, status: 1 }, { dueDate: 1 }, { isDeleted: 1, status: 1, project: 1, dueDate: 1 }],
   setup: (s) => {
     dateOrder(s, 'startDate', 'dueDate', 'Due date must be after the start date');
     s.pre('validate', function (this: any) { if (this.status === 'done') this.completedAt ??= new Date(); else this.completedAt = undefined; });
@@ -68,13 +69,13 @@ export const WorkOrder = tenantModel('WorkOrder', {
   quotation: ref('Quotation'), description: text(), startDate: { type: Date, required: true }, endDate: { type: Date, required: true },
   items: requireItems(lineItem()), ...totals, retentionPercent: percent(5), progress: percent(), completedAt: Date,
   status: { type: String, enum: ['draft', 'pending_approval', 'approved', 'rejected', 'in_progress', 'completed', 'cancelled'], default: 'draft' },
-}, { setup: (s) => { dateOrder(s, 'startDate', 'endDate', 'End date must be after the start date'); s.pre('validate', function () { computeTotals(this); }); } });
+}, { indexes: [{ isDeleted: 1, status: 1, project: 1, total: 1 }], setup: (s) => { dateOrder(s, 'startDate', 'endDate', 'End date must be after the start date'); s.pre('validate', function () { computeTotals(this); }); } });
 
 export const ScheduleActivity = tenantModel('ScheduleActivity', {
   name: reqText(), project: ref('Project', { required: true }), wbs: text({ maxlength: 30 }),
   startDate: { type: Date, required: true }, endDate: { type: Date, required: true }, progress: percent(),
   isMilestone: { type: Boolean, default: false }, dependencies: [ref('ScheduleActivity')], assignee: ref('User'), plannedCost: money(),
-}, { indexes: [{ project: 1, startDate: 1 }], setup: (s) => dateOrder(s, 'startDate', 'endDate', 'End date must be after the start date') });
+}, { sorts: [{ startDate: 1 }], indexes: [{ project: 1, startDate: 1 }], setup: (s) => dateOrder(s, 'startDate', 'endDate', 'End date must be after the start date') });
 
 export const Budget = tenantModel('Budget', {
   name: reqText(), project: ref('Project', { required: true }), contingencyPercent: percent(5), notes: text(),
@@ -95,4 +96,4 @@ export const CalendarEvent = tenantModel('CalendarEvent', {
   title: reqText(), type: oneOf(['meeting', 'inspection', 'delivery', 'deadline', 'site_visit', 'other'], 'meeting'),
   start: { type: Date, required: true }, end: { type: Date, required: true }, allDay: { type: Boolean, default: false },
   project: ref('Project'), location: text({ maxlength: 300 }), attendees: [ref('User')], description: text(),
-}, { indexes: [{ start: 1 }], setup: (s) => dateOrder(s, 'start', 'end', 'End must be after the start') });
+}, { sorts: [{ start: 1 }], setup: (s) => dateOrder(s, 'start', 'end', 'End must be after the start') });

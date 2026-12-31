@@ -15,17 +15,19 @@ export const subjectOf = (def: ResourceDefinition) => def.permission ?? def.key;
 /** Projects a scoped user may see; `null` means every project of the tenant. */
 export async function visibleProjectIds(actor: Actor): Promise<Types.ObjectId[] | null> {
   if (actor.scope === 'all') return null;
-  if (!actor.projectIds) {
-    const filter: Record<string, unknown> = { company: actor.companyId, isDeleted: false };
-    if (actor.scope === 'client') {
-      if (!actor.clientId) return (actor.projectIds = []);
-      filter['client'] = actor.clientId;
-    } else {
-      filter['$or'] = [{ manager: actor.userId }, { team: actor.userId }];
-    }
-    actor.projectIds = (await Project.find(filter).select('_id').lean()).map((p: any) => p._id);
+  // The promise is kept, so the parallel parts of one request share a single query.
+  actor.projectIds ??= findProjectIds(actor);
+  return actor.projectIds;
+}
+async function findProjectIds(actor: Actor): Promise<Types.ObjectId[]> {
+  const filter: Record<string, unknown> = { company: actor.companyId, isDeleted: false };
+  if (actor.scope === 'client') {
+    if (!actor.clientId) return [];
+    filter['client'] = actor.clientId;
+  } else {
+    filter['$or'] = [{ manager: actor.userId }, { team: actor.userId }];
   }
-  return actor.projectIds!;
+  return (await Project.find(filter).select('_id').lean()).map((p: any) => p._id);
 }
 
 export async function assertProjectAccess(actor: Actor, projectId: unknown): Promise<void> {

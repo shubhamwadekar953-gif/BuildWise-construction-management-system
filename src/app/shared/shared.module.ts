@@ -1,4 +1,3 @@
-import { DragDropModule } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -19,16 +18,16 @@ import { CoverComponent, PhotoComponent, ProjectCardComponent } from './componen
 import { AttachmentsComponent, CommentsComponent, HistoryComponent, TrailComponent, VersionsComponent } from './components/record.components';
 import { RefSelectComponent } from './components/ref-select.component';
 import { CellPipe, TableComponent } from './components/table.component';
-import { AutofocusDirective, CanDirective } from './directives/directives';
+import { AutofocusDirective, CanDirective, RowIdentityDirective, WhenVisibleDirective } from './directives/directives';
 import { AgoPipe, DayPipe, FileSizePipe, HumanizePipe, MoneyPipe, RefLabelPipe } from './pipes/pipes';
 
 const DECLARATIONS = [
   AvatarComponent, EmptyComponent, ErrorStateComponent, IconComponent, PageHeaderComponent, PaginatorComponent, PanelComponent, ProgressComponent, SkeletonComponent, StatComponent, StatStripComponent, StatusComponent,
   ChartComponent, ConfirmDialogComponent, FileUploadComponent, DynamicFormComponent, FormFieldComponent, LineItemsComponent, AttachmentsComponent, CommentsComponent, HistoryComponent, VersionsComponent, RefSelectComponent, TableComponent,
   CompareComponent, CoverComponent, GalleryComponent, LightboxComponent, ListInsightComponent, PhotoComponent, PhotoUploadDialog, ProjectCardComponent, RecordCardsComponent, TrailComponent,
-  AutofocusDirective, CanDirective, AgoPipe, CellPipe, DayPipe, FileSizePipe, HumanizePipe, MoneyPipe, RefLabelPipe,
+  AutofocusDirective, CanDirective, RowIdentityDirective, WhenVisibleDirective, AgoPipe, CellPipe, DayPipe, FileSizePipe, HumanizePipe, MoneyPipe, RefLabelPipe,
 ];
-const MODULES = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, DragDropModule, MatAutocompleteModule, MatDialogModule, MatMenuModule, MatProgressBarModule, MatTooltipModule];
+const MODULES = [CommonModule, FormsModule, ReactiveFormsModule, RouterModule, MatAutocompleteModule, MatDialogModule, MatMenuModule, MatProgressBarModule, MatTooltipModule];
 
 @NgModule({ imports: MODULES, declarations: DECLARATIONS, exports: [...MODULES, ...DECLARATIONS] })
 export class SharedModule {}

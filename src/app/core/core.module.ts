@@ -1,7 +1,7 @@
 import { HTTP_INTERCEPTORS, HttpClientModule } from '@angular/common/http';
 import { APP_INITIALIZER, ErrorHandler, Injectable, NgModule, Optional, SkipSelf } from '@angular/core';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { AuthInterceptor, ErrorInterceptor, LoadingInterceptor } from './interceptors/http.interceptors';
+import { AuthInterceptor, ChangeInterceptor, ErrorInterceptor, LoadingInterceptor } from './interceptors/http.interceptors';
 import { AuthService } from './services/auth.service';
 import { InstallService } from './services/install.service';
 import { ToastService } from './services/ui.services';
@@ -22,7 +22,7 @@ const interceptor = (useClass: any) => ({ provide: HTTP_INTERCEPTORS, useClass, 
 @NgModule({
   imports: [HttpClientModule, MatSnackBarModule],
   providers: [
-    interceptor(LoadingInterceptor), interceptor(ErrorInterceptor), interceptor(AuthInterceptor),
+    interceptor(LoadingInterceptor), interceptor(ChangeInterceptor), interceptor(ErrorInterceptor), interceptor(AuthInterceptor),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },
     { provide: APP_INITIALIZER, useFactory: (auth: AuthService) => () => auth.restore(), deps: [AuthService], multi: true },
   ],

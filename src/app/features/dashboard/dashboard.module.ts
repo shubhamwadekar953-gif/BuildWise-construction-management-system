@@ -21,7 +21,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   readonly today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   get greeting(): string { const h = new Date().getHours(); return `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, ${this.auth.user?.name.split(' ')[0] ?? ''}`; }
   ngOnInit(): void {
-    merge(this.reload$, this.socket.changes$.pipe(debounceTime(3000))).pipe(startWith(undefined), switchMap(() => this.api.get('dashboard').pipe(catchError((e: ApiError) => { this.error = e.message; return of(null); }))), takeUntil(this.destroy$)).subscribe((v) => { if (v) { this.view = v; this.error = ''; } this.cdr.markForCheck(); });
+    merge(this.reload$, this.socket.changes$.pipe(debounceTime(3000))).pipe(startWith(undefined), switchMap(() => this.api.watch('dashboard').pipe(catchError((e: ApiError) => { this.error = e.message; return of(null); }))), takeUntil(this.destroy$)).subscribe((v) => { if (v) { this.view = v; this.error = ''; } this.cdr.markForCheck(); });
   }
   ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
 }

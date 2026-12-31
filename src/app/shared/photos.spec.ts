@@ -1,3 +1,4 @@
+import { DataCacheService } from '../core/services/data-cache.service';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -6,6 +7,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Stats } from '../core/models';
 import { AuthService } from '../core/services/auth.service';
+import { PhotoService } from '../core/services/photo.service';
 import { GalleryComponent, LightboxComponent } from './components/gallery.components';
 import { ListInsightComponent, RecordCardsComponent } from './components/list.components';
 import { PhotoComponent, samplePicture, typeImage } from './components/photo.components';
@@ -33,6 +35,15 @@ describe('photos and list summaries', () => {
     const src = (f.nativeElement as HTMLElement).querySelector('img')!.getAttribute('src')!;
     expect(src).toMatch(/^blob:/); // Angular would write "unsafe:blob:…" and show nothing
   });
+  it('does not keep a picture that arrives after sign-out', () => {
+    const photos = TestBed.inject(PhotoService);
+    TestBed.inject(AuthService).loadUser().subscribe(); http.expectOne((r) => r.url.endsWith('/auth/me')).flush({ _id: 'u1', permissions: [], company: { _id: 'c1' }, role: {} });
+    photos.url('photos/a/thumb').subscribe(); TestBed.inject(AuthService).clear();
+    http.expectOne((r) => r.url.endsWith('/photos/a/thumb')).flush(new Blob(['x']));
+    expect(photos.ready('photos/a/thumb')).toBeNull();
+    photos.url('photos/a/thumb').subscribe(); http.expectOne((r) => r.url.endsWith('/photos/a/thumb')).flush(new Blob(['y']));
+    expect(photos.ready('photos/a/thumb')).toMatch(/^blob:/);
+  });
   it('falls back to a bundled picture, then to an icon', () => {
     const f = TestBed.createComponent(PhotoComponent); f.componentInstance.src = 'photos/gone/thumb'; f.componentInstance.asset = 'types/commercial'; f.componentInstance.eager = true; f.detectChanges();
     http.expectOne((r) => r.url.endsWith('/photos/gone/thumb')).flush(new Blob(), { status: 404, statusText: 'Not Found' }); f.detectChanges();
@@ -56,6 +67,7 @@ describe('photos and list summaries', () => {
   it('groups the gallery by month only when months hold enough photos', () => {
     const show = (items: any[]) => { const f = TestBed.createComponent(GalleryComponent); f.componentInstance.ngOnChanges(); f.detectChanges(); http.expectOne((r) => r.url.endsWith('/photos')).flush({ items, total: items.length, page: 1, pages: 1, pageSize: 36, stages: [], canAdd: false }); return f.componentInstance.groups; };
     expect(show(['a', 'b', 'c', 'd'].map((x) => photo(x, '2026-03-10T00:00:00Z'))).map((g) => g.label)).toEqual(['March 2026']);
+    TestBed.inject(DataCacheService).clear(); // the same question again within 20 seconds would be answered from memory
     expect(show(data.items).map((g) => g.label)).toEqual(['']);
   });
   it('shows every workflow step, also the empty ones, and filters when one is chosen', () => {

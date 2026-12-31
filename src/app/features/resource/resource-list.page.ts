@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Params, Router } from '@angular/router';
-import { forkJoin, merge, of, Subject } from 'rxjs';
+import { combineLatest, merge, of, Subject } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, startWith, switchMap, takeUntil, tap } from 'rxjs/operators';
 import { ApiError, Page, Rec, Stats } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
@@ -80,7 +80,7 @@ export class ResourceListPage implements OnInit, OnDestroy {
       switchMap(() => {
         const { page: _p, pageSize: _s, sort: _o, status: _t, ...scope } = this.q;
         // Status counts ignore the active status so every tab keeps its number.
-        return forkJoin([this.api.list(this.config.key, this.q), this.api.stats(this.config.key, { ...scope, ...this.breakdown }).pipe(catchError(() => of(null)))]).pipe(catchError((e: ApiError) => { this.error = e.message; return of(null); }));
+        return combineLatest([this.api.watchList(this.config.key, this.q), this.api.watchStats(this.config.key, { ...scope, ...this.breakdown }).pipe(catchError(() => of(null)))]).pipe(catchError((e: ApiError) => { this.error = e.message; return of(null); }));
       }),
       takeUntil(this.destroy$),
     ).subscribe((r) => { this.loading = false; if (r) [this.page, this.stats] = r; this.cdr.markForCheck(); });

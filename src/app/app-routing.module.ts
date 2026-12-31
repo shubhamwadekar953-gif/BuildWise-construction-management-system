@@ -1,6 +1,8 @@
-import { NgModule } from '@angular/core';
-import { NoPreloading, RouterModule, Routes } from '@angular/router';
+import { Location } from '@angular/common';
+import { APP_INITIALIZER, NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard, GuestGuard } from './core/guards/guards';
+import { RoutePreloader } from './core/services/route-preloader';
 import { CreditsPage, ForbiddenPage, NotFoundPage } from './features/system/system.pages';
 import { ShellComponent } from './layout/layout.components';
 import { InstallPage } from './layout/mobile.components';
@@ -65,5 +67,18 @@ const routes: Routes = [
   },
 ];
 
-@NgModule({ imports: [RouterModule.forRoot(routes, { preloadingStrategy: NoPreloading, scrollPositionRestoration: 'top' })], exports: [RouterModule] })
+/** Fetches the code of the screen in the address while the session is still being checked, instead of after it. */
+export function fetchFirstScreen(location: Location): () => void {
+  return () => {
+    const path = location.path().split(/[/?#]/)[1] || 'dashboard';
+    const route = routes.concat(routes[1]!.children!).find((r) => r.path === path);
+    // A failure is not final: the router asks for the file again and reports the problem itself.
+    (route?.loadChildren?.() as Promise<unknown> | undefined)?.catch(() => undefined);
+  };
+}
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes, { preloadingStrategy: RoutePreloader })], exports: [RouterModule],
+  providers: [{ provide: APP_INITIALIZER, useFactory: fetchFirstScreen, deps: [Location], multi: true }],
+})
 export class AppRoutingModule {}

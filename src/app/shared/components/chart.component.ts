@@ -1,12 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, Input, NgZone, OnChanges, OnDestroy, ViewChild } from '@angular/core';
-import { BarController, BarElement, CategoryScale, Chart, LinearScale, LineController, LineElement, PointElement, Tooltip } from 'chart.js';
+import type { Chart } from 'chart.js';
 import { Subject } from 'rxjs';
 import { skip, takeUntil } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/ui.services';
 import { formatMoney } from '../pipes/pipes';
 
-Chart.register(BarController, BarElement, LineController, LineElement, PointElement, CategoryScale, LinearScale, Tooltip);
 export interface ChartSeries { label: string; data: number[]; }
 
 /** Leaves about two thirds of the width to the bars. */
@@ -26,16 +25,18 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() height = 240; @Input() horizontal = false; @Input() unit: 'money' | 'number' | 'percent' = 'number';
   @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
   table = false;
-  private chart?: Chart;
+  private chart?: Chart; private Engine?: typeof Chart; private gone = false;
   private readonly destroy$ = new Subject<void>();
   constructor(private theme: ThemeService, private zone: NgZone, private auth: AuthService) {}
 
-  ngAfterViewInit(): void { this.draw(); this.theme.theme$.pipe(skip(1), takeUntil(this.destroy$)).subscribe(() => this.draw()); }
+  /** The chart library is a separate file, fetched when the first chart is needed. */
+  ngAfterViewInit(): void { void import('./chart-engine').then((m) => { if (this.gone) return; this.Engine = m.Chart; this.draw(); }); this.theme.theme$.pipe(skip(1), takeUntil(this.destroy$)).subscribe(() => this.draw()); }
   ngOnChanges(): void { if (this.canvas) this.draw(); }
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); this.chart?.destroy(); }
+  ngOnDestroy(): void { this.gone = true; this.destroy$.next(); this.destroy$.complete(); this.chart?.destroy(); }
   format = (v: number, compact = true): string => this.unit === 'money' ? formatMoney(v, this.auth.currency, compact) : this.unit === 'percent' ? `${v}%` : Number(v ?? 0).toLocaleString('en-IN');
 
   private draw(): void {
+    const Engine = this.Engine; if (!Engine) return;
     const css = getComputedStyle(document.documentElement);
     const token = (n: string) => css.getPropertyValue(n).trim();
     const font = { family: "Inter, sans-serif", size: 11.5 };
@@ -43,7 +44,7 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
     const category = { grid: { display: false, drawBorder: false }, ticks: { color: token('--ink-2'), font, maxRotation: 0, autoSkipPadding: 12 } };
     this.zone.runOutsideAngular(() => {
       this.chart?.destroy();
-      this.chart = new Chart(this.canvas.nativeElement, {
+      this.chart = new Engine(this.canvas.nativeElement, {
         type: this.type,
         data: { labels: this.labels, datasets: this.series.map((s, i) => { const c = token(`--s${i + 1}`); return { label: s.label, data: s.data, backgroundColor: c, borderColor: this.type === 'line' ? c : token('--surface'), borderWidth: this.type === 'line' ? 2 : { top: 0, bottom: 0, left: 1, right: 1 }, borderRadius: 4, maxBarThickness: 22, pointRadius: 0, pointHoverRadius: 5, pointHitRadius: 16, tension: 0 } as any; }) },
         options: {
