@@ -5,7 +5,10 @@
 coverage
 dist
 docs
-node_modules
-server
-.env
-.env.*
+**/node_modules
+**/.env
+**/.env.*
+server/.data
+server/dist
+server/tests
+server/uploads

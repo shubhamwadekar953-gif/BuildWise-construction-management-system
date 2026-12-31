@@ -1,14 +1,23 @@
-# Web application: Angular build served by nginx, which also proxies the API.
+# API for a container host that builds from the repository root, such as Render.
+# The web application has its own file: deploy/web.Dockerfile. Vercel builds it without Docker.
 FROM node:24-alpine AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
+# The embedded MongoDB is a development tool; its binary is not needed here.
+ENV MONGOMS_DISABLE_POSTINSTALL=1
+COPY server/package.json server/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY angular.json ngsw-config.json tsconfig*.json proxy.conf.json .browserslistrc ./
-COPY src ./src
-RUN npx ng build
+COPY server/tsconfig*.json ./
+COPY server/src ./src
+RUN npm run build && npm prune --omit=dev
 
-FROM nginx:1.27-alpine
-COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/build-wise /usr/share/nginx/html
-EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://127.0.0.1/healthz || exit 1
+FROM node:24-alpine
+WORKDIR /app
+# Such a host is reached over HTTPS, through Vercel and the host's own proxy. Its settings can override these.
+ENV NODE_ENV=production COOKIE_SECURE=true TRUST_PROXY=2
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/dist ./dist
+COPY --chown=node:node server/package.json ./
+RUN mkdir uploads && chown node:node uploads
+USER node
+EXPOSE 3000
+CMD ["node", "dist/server.js"]

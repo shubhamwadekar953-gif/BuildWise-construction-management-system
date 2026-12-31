@@ -40,5 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t buildwise-web .
+      - run: docker build -t buildwise-web -f deploy/web.Dockerfile .
+      - run: docker build -t buildwise-api-root .
       - run: docker build -t buildwise-api server

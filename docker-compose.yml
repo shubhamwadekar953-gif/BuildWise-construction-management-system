@@ -54,7 +54,7 @@ services:
     volumes: ['uploads:/app/uploads']
 
   web:
-    build: .
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
     image: ${COMPOSE_PROJECT_NAME:-buildwise}-web:${RELEASE:-latest}
     restart: unless-stopped
     networks: [front]
